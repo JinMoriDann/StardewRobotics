@@ -1,0 +1,10 @@
+{
+  "Name": "Stardew Robotics",
+  "Author": "Caio Pariz",
+  "Version": "0.1.0",
+  "Description": "Farm automation with helper robots (foundation).",
+  "UniqueID": "CaioPariz.StardewRobotics",
+  "EntryDll": "StardewRobotics.dll",
+  "MinimumApiVersion": "4.5.2",
+  "UpdateKeys": []
+}
