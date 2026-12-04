@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <DefineConstants>$(DefineConstants);PORTABLE_CHECKS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../DomainChecks/Program.cs;../DomainChecks/FollowChecks.cs;../../src/StardewRobotics/Domain/*.cs" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(OfflineJsonAssembly)" Condition="'$(OfflineJsonAssembly)' != ''" />
+    <PackageReference Condition="'$(OfflineJsonAssembly)' == ''" Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>

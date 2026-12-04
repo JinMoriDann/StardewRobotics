@@ -4,3 +4,17 @@ obj/
 *.user
 *.suo
 .local/
+
+config.json
+Saves/
+Mods/
+*.dll
+*.pdb
+*.zip
+*.log
+.env
+.env.*
+*.pem
+*.pfx
+*.tmp
+TestResults/

@@ -1,8 +1,8 @@
 {
   "Name": "Stardew Robotics",
   "Author": "Caio Pariz",
-  "Version": "0.1.0",
-  "Description": "Farm automation with helper robots (foundation).",
+  "Version": "0.9.0",
+  "Description": "FarmBot MK1 companions follow you between locations.",
   "UniqueID": "CaioPariz.StardewRobotics",
   "EntryDll": "StardewRobotics.dll",
   "MinimumApiVersion": "4.5.2",

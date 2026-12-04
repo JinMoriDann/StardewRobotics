@@ -1,0 +1,518 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using StardewModdingAPI;
+using StardewRobotics.Domain;
+using StardewValley;
+using StardewValley.Menus;
+using static StardewRobotics.Domain.PanelNavigation;
+
+namespace StardewRobotics;
+
+internal sealed class RobotMenu : IClickableMenu
+{
+    private readonly FarmBot bot;
+    private readonly IList<Item> cargo;
+    private readonly Action toggle, renamed, dismantle;
+    private readonly Action<IReadOnlyDictionary<int,string>> dispatch;
+    private readonly Func<string,string> text;
+    private readonly Action<Exception> report;
+    private readonly Dictionary<int,Item> selection = new();
+    private Dictionary<int,string> confirmed = new();
+    private readonly int[] remembered = {0,0,Rename,0};
+    private readonly Action<NPC,int,string> sendGift;
+    private NPC[] villagers = Array.Empty<NPC>();
+    private int villagerIndex, giftSlot = -1;
+    private Item? giftItem;
+    private string giftSignature = "";
+    private NPC? Villager => villagers.Length == 0 ? null : villagers[villagerIndex];
+    private PanelTab tab;
+    private PanelDialog dialog;
+    private PanelNavigation nav = null!;
+    public List<ClickableComponent> Slots = new();
+    private int origin;
+    private int? priceTick;
+    private string totals = "";
+    private TextBox? draft;
+    private float scale;
+    private bool pad;
+    private bool showFocus;
+    private int viewportW, viewportH;
+    private int lastMoveTick = -1, lastDirection = -1;
+    private int FocusId => currentlySnappedComponent?.myID ?? -1;
+    public Guid RobotId => bot.Id;
+
+    public RobotMenu(FarmBot bot,IList<Item> cargo,Action toggle,Action renamed,
+        Action<IReadOnlyDictionary<int,string>> dispatch,Action<NPC,int,string> sendGift,Action dismantle,Func<string,string> text,Action<Exception> report)
+    {
+        this.bot = bot;
+        this.cargo = cargo;
+        this.toggle = toggle;
+        this.renamed = renamed;
+        this.dispatch = dispatch;
+        this.sendGift = sendGift;
+        this.dismantle = dismantle;
+        this.text = text;
+        this.report = report;
+        pad = Game1.options.gamepadControls && !Game1.lastCursorMotionWasMouse;
+        showFocus = pad;
+        Layout(0);
+    }
+
+    private Rectangle Box(int x,int y,int w,int h) => new(xPositionOnScreen+(int)Math.Round(x*scale),
+        yPositionOnScreen+(int)Math.Round(y*scale),Math.Max(1,(int)Math.Round(w*scale)),Math.Max(1,(int)Math.Round(h*scale)));
+
+    private Rectangle Bounds(int id)
+    {
+        if (id < 72) return Box(32+id%12*64,(id < 36 ? 178 : 424)+(id%36/12)*64,64,64);
+        if (id >= TabStart && id < TabStart+4) return Box(32+(id-TabStart)*192,79,186,56);
+        return id switch
+        {
+            All => Box(32,446,224,56), Clear => Box(268,446,225,56), Ship => Box(505,446,294,56),
+            Rename => Box(32,190,366,60), Mode => Box(420,190,380,60), Dismantle => Box(32,270,366,68), HatSlot => Box(420,270,380,68),
+            PreviousNpc => Box(32,397,62,62), NextNpc => Box(490,397,62,62), SendGift => Box(32,534,765,58),
+            Field => Box(158,295,516,58), Accept => Box(158,372,246,60), _ => Box(428,372,246,60)
+        };
+    }
+
+    private void Layout(int focus)
+    {
+        viewportW = Game1.uiViewport.Width;
+        viewportH = Game1.uiViewport.Height;
+        scale = Math.Min(1f,Math.Min(viewportW/848f,viewportH/690f));
+        width = (int)(832*scale);
+        height = (int)(674*scale);
+        xPositionOnScreen = (viewportW-width)/2;
+        yPositionOnScreen = (viewportH-height)/2;
+        nav = new PanelNavigation(tab,dialog,Game1.player.MaxItems,bot.Mission is not null);
+        Slots.Clear();
+        foreach (int id in nav.Rows.SelectMany(row => row))
+            Slots.Add(new ClickableComponent(Bounds(id),id.ToString()) { myID = id,
+                upNeighborID = nav.Neighbor(id,0), rightNeighborID = nav.Neighbor(id,1),
+                downNeighborID = nav.Neighbor(id,2), leftNeighborID = nav.Neighbor(id,3) });
+        populateClickableComponentList();
+        Focus(focus);
+    }
+
+    private void Focus(int id)
+    {
+        currentlySnappedComponent = Slots.Find(c => c.myID == id) ?? Slots[0];
+        if (showFocus) snapCursorToCurrentSnappedComponent();
+    }
+
+    public override void snapToDefaultClickableComponent() => Focus(dialog == PanelDialog.None ? remembered[(int)tab] : Cancel);
+    public override void gameWindowSizeChanged(Rectangle oldBounds,Rectangle newBounds) => Layout(FocusId);
+    public override void applyMovementKey(int direction)
+    {
+        if (Game1.ticks == lastMoveTick && direction == lastDirection) return;
+        lastMoveTick = Game1.ticks;
+        lastDirection = direction;
+        showFocus = true;
+        Focus(nav.Neighbor(FocusId,direction));
+    }
+
+    private void Switch(PanelTab next)
+    {
+        if (dialog != PanelDialog.None) return;
+        remembered[(int)tab] = FocusId;
+        tab = next;
+        if (tab == PanelTab.Gifts)
+        {
+            string? previous = Villager?.Name;
+            villagers = GiftService.Known(Game1.player);
+            villagerIndex = Math.Max(0,Array.FindIndex(villagers,n=>n.Name==previous));
+        }
+        Layout(remembered[(int)tab]);
+    }
+
+    private void Cycle(int step) => Switch((PanelTab)(((int)tab+step+4)%4));
+
+    public bool HandlePad(SButton button)
+    {
+        pad = showFocus = true;
+        switch (button)
+        {
+            case SButton.LeftShoulder: Cycle(-1); break;
+            case SButton.RightShoulder: Cycle(1); break;
+            case SButton.ControllerA: Activate(FocusId); break;
+            case SButton.ControllerB: Back(); break;
+            case SButton.ControllerX: if (dialog == PanelDialog.None && tab == PanelTab.Inventory) Transfer(FocusId,1); break;
+            case SButton.DPadUp: case SButton.LeftThumbstickUp: applyMovementKey(0); break;
+            case SButton.DPadRight: case SButton.LeftThumbstickRight: applyMovementKey(1); break;
+            case SButton.DPadDown: case SButton.LeftThumbstickDown: applyMovementKey(2); break;
+            case SButton.DPadLeft: case SButton.LeftThumbstickLeft: applyMovementKey(3); break;
+            default: return false;
+        }
+        return true;
+    }
+
+    public override void receiveKeyPress(Keys key)
+    {
+        pad = false;
+        showFocus = true;
+        if (key == Keys.Escape) Back();
+        else if (key == Keys.Tab && dialog == PanelDialog.None) Cycle(1);
+        else if (key == Keys.F6 && dialog == PanelDialog.None) { Switch(PanelTab.Sale); Activate(Ship); }
+        else if (key == Keys.Enter) Activate(draft is not null && FocusId == Field ? Accept : FocusId);
+        else if (key == Keys.Left) applyMovementKey(3);
+        else if (key == Keys.Right) applyMovementKey(1);
+        else if (key == Keys.Up) applyMovementKey(0);
+        else if (key == Keys.Down) applyMovementKey(2);
+        else if (key == Keys.Space && draft is null && tab == PanelTab.Inventory && dialog == PanelDialog.None) Transfer(FocusId,1);
+    }
+
+    private void Back()
+    {
+        if (dialog == PanelDialog.None) { exitThisMenu(); return; }
+        if (draft is not null) draft.Selected = false;
+        draft = null;
+        dialog = PanelDialog.None;
+        Layout(origin);
+    }
+
+    private void Open(PanelDialog next,int caller)
+    {
+        origin = caller;
+        dialog = next;
+        Layout(next == PanelDialog.Rename ? Field : Cancel);
+        if (next != PanelDialog.Rename) return;
+        draft = new TextBox(Game1.content.Load<Texture2D>("LooseSprites\\textBox"),null,Game1.smallFont,Game1.textColor)
+            { Width = 510, limitWidth = false, textLimit = 24, Text = bot.Name, Selected = true };
+        if (pad) Game1.showTextEntry(draft);
+    }
+
+    protected override void cleanupBeforeExit()
+    {
+        if (draft is not null)
+        {
+            if (Game1.textEntry is not null) Game1.closeTextEntry();
+            draft.Selected = false;
+        }
+        base.cleanupBeforeExit();
+    }
+
+    private Item? At(int id)
+    {
+        if (id == HatSlot) return RobotHat.Get(Game1.player.team,bot.Id);
+        if (id < 0 || id >= 72) return null;
+        var list = id < 36 ? cargo : Game1.player.Items;
+        int index = id%36;
+        return index < list.Count ? list[index] : null;
+    }
+
+    private bool Picked(int slot) => selection.TryGetValue(slot,out var item) && ReferenceEquals(item,At(slot)) && RobotCargo.Eligible(item);
+
+    private void Transfer(int id,int amount)
+    {
+        if (id < 0 || id >= 72 || bot.Mission is not null || Game1.player.CursorSlotItem is not null) return;
+        try
+        {
+            var pack = Game1.player.Items;
+            int moved = id < 36 ? RobotCargo.Move(cargo,id,pack,Game1.player.MaxItems,amount)
+                : RobotCargo.Move(pack,id-36,cargo,bot.Capacity,amount);
+            if (moved > 0) { selection.Clear(); priceTick = null; }
+            Game1.playSound(moved > 0 ? "dwop" : "cancel");
+        }
+        catch (Exception ex) { report(ex); Game1.showRedMessage(text("error.transfer")); }
+    }
+
+    private void Activate(int id)
+    {
+        priceTick = null;
+        try { Act(id); }
+        catch (Exception ex) { report(ex); Game1.showRedMessage(text("panel.changed")); }
+    }
+
+    private void Act(int id)
+    {
+        if (dialog != PanelDialog.None)
+        {
+            if (id == Cancel) { Back(); return; }
+            if (id == Field && draft is not null) { draft.Selected = true; if (pad) Game1.showTextEntry(draft); return; }
+            if (id != Accept) return;
+            switch (dialog)
+            {
+                case PanelDialog.Rename:
+                    if (!bot.TryRename(draft!.Text)) { Game1.showRedMessage(text("ui.invalid")); return; }
+                    renamed(); break;
+                case PanelDialog.Ship:
+                    if (confirmed.Any(p => !Picked(p.Key) || RobotCargo.Signature(At(p.Key)!) != p.Value)) { Back(); Game1.showRedMessage(text("panel.changed")); return; }
+                    dispatch(confirmed);
+                    if (bot.Mission is not null) selection.Clear();
+                    break;
+                case PanelDialog.Gift:
+                    if (Villager is not null && giftItem is not null && ReferenceEquals(At(giftSlot),giftItem))
+                        sendGift(Villager,giftSlot,giftSignature);
+                    break;
+                case PanelDialog.Recall: dispatch(confirmed); break;
+                case PanelDialog.Dismantle:
+                    if (!MayDismantle()) { Back(); return; }
+                    dismantle(); return;
+            }
+            Back();
+            return;
+        }
+        if (id >= TabStart && id < TabStart+4) { Switch((PanelTab)(id-TabStart)); return; }
+        if (id < 72)
+        {
+            if (tab == PanelTab.Inventory) Transfer(id,int.MaxValue);
+            else if (tab == PanelTab.Gifts && bot.Mission is null && GiftService.ItemAllowed(At(id)))
+            { giftSlot = id; giftItem = At(id); }
+            else if (tab == PanelTab.Settings && id >= 36) ChangeHat(id-36);
+            else if (tab == PanelTab.Sale && bot.Mission is null && RobotCargo.Eligible(At(id)))
+            {
+                if (Picked(id)) selection.Remove(id); else selection[id] = At(id)!;
+            }
+            return;
+        }
+        switch (id)
+        {
+            case All:
+                for (int i=0;i<36;i++) if (RobotCargo.Eligible(At(i))) selection[i]=At(i)!;
+                break;
+            case Clear: selection.Clear(); break;
+            case Ship:
+                if (bot.Mission is not null) { Open(PanelDialog.Recall,id); break; }
+                confirmed = selection.Keys.Where(Picked).ToDictionary(i => i,i => RobotCargo.Signature(At(i)!));
+                if (confirmed.Count == 0) { Game1.showRedMessage(text("mission.empty")); break; }
+                Open(PanelDialog.Ship,id);
+                break;
+            case PreviousNpc: case NextNpc:
+                if (villagers.Length != 0) villagerIndex = (villagerIndex+(id==NextNpc ? 1 : -1)+villagers.Length)%villagers.Length;
+                break;
+            case SendGift:
+                if (bot.Mission is not null) { Open(PanelDialog.Recall,id); break; }
+                if (Villager is null || giftItem is null || !ReferenceEquals(giftItem,At(giftSlot)) ||
+                    !GiftService.Accepts(Game1.player,Villager,giftItem))
+                { Game1.showRedMessage(text("mission.giftDenied")); break; }
+                giftSignature = RobotCargo.Signature(giftItem);
+                Open(PanelDialog.Gift,id);
+                break;
+            case HatSlot: ChangeHat(-1); break;
+            case Rename: Open(PanelDialog.Rename,id); break;
+            case Mode: if (bot.Mission is null) toggle(); else Game1.showRedMessage(text("mission.active")); break;
+            case Dismantle: if (MayDismantle()) Open(PanelDialog.Dismantle,id); break;
+        }
+    }
+
+    private void ChangeHat(int slot)
+    {
+        if (Game1.player.CursorSlotItem is not null) return;
+        if (slot < 0 && At(HatSlot) is null) { Focus(36); return; }
+        if (RobotHat.Exchange(Game1.player.team,bot.Id,Game1.player.Items,Game1.player.MaxItems,slot))
+            Game1.playSound("dwop");
+        else Game1.showRedMessage(text(slot < 0 ? "hat.full" : "hat.only"));
+    }
+
+    private bool MayDismantle()
+    {
+        string? reason = bot.Mission is not null ? "mission.active" : cargo.Any(i => i is not null) ? "error.cargo" : RobotHat.Occupied(Game1.player.team,bot.Id) ? "hat.guard" : null;
+        if (reason is null) return true;
+        Game1.showRedMessage(text(reason));
+        return false;
+    }
+
+    public override void receiveLeftClick(int x,int y,bool playSound = true)
+    {
+        pad = showFocus = false;
+        if (Box(766,12,40,44).Contains(x,y)) { Back(); return; }
+        var hit = Slots.Find(c => c.bounds.Contains(x,y));
+        if (hit is null) return;
+        if (hit.myID < TabStart || hit.myID > TabStart+3) Focus(hit.myID);
+        Activate(hit.myID);
+    }
+
+    public override void receiveRightClick(int x,int y,bool playSound = true)
+    {
+        pad = showFocus = false;
+        if (tab == PanelTab.Inventory && dialog == PanelDialog.None) Transfer(Slots.Find(c => c.bounds.Contains(x,y))?.myID ?? -1,1);
+    }
+
+    public override void performHoverAction(int x,int y)
+    {
+        if (Game1.lastCursorMotionWasMouse && (x != Game1.getOldMouseX() || y != Game1.getOldMouseY()))
+            pad = showFocus = false;
+    }
+
+    private void Label(SpriteBatch b,string label,Rectangle area,bool centered = false,Color? ink = null)
+    {
+        var size = Game1.smallFont.MeasureString(label);
+        float zoom = Math.Min(scale,Math.Min(area.Width/Math.Max(1,size.X),area.Height/Math.Max(1,size.Y)));
+        var offset = new Vector2(centered ? (area.Width-size.X*zoom)/2 : 0,(area.Height-size.Y*zoom)/2);
+        b.DrawString(Game1.smallFont,label,area.Location.ToVector2()+offset,ink ?? Game1.textColor,0,Vector2.Zero,zoom,SpriteEffects.None,1);
+    }
+
+    private void Button(SpriteBatch b,Rectangle r,string label, bool active = false)
+    {
+        drawTextureBox(b,r.X,r.Y,r.Width,r.Height,active ? Color.Wheat : Color.White);
+        r.Inflate(-(int)(8*scale),-(int)(4*scale));
+        Label(b,label,r,true);
+    }
+
+    private void Outline(SpriteBatch b,Rectangle r,Color color,int thick)
+    {
+        b.Draw(Game1.staminaRect,new Rectangle(r.X,r.Y,r.Width,thick),color);
+        b.Draw(Game1.staminaRect,new Rectangle(r.X,r.Bottom-thick,r.Width,thick),color);
+        b.Draw(Game1.staminaRect,new Rectangle(r.X,r.Y,thick,r.Height),color);
+        b.Draw(Game1.staminaRect,new Rectangle(r.Right-thick,r.Y,thick,r.Height),color);
+    }
+
+    private void Grid(SpriteBatch b,int start,int count)
+    {
+        var source = Game1.getSourceRectForStandardTileSheet(Game1.menuTexture,10);
+        for (int id=start;id<start+count;id++)
+        {
+            var r = Bounds(id);
+            var item = At(id);
+            b.Draw(Game1.menuTexture,r,source,Color.White);
+            if (item is not null)
+                item.drawInMenu(b,r.Center.ToVector2()-new Vector2(32),scale,1,1,StackDrawType.Hide,Color.White,true);
+            if (item is StardewValley.Object obj && obj.Quality > 0)
+            {
+                var star = obj.Quality >= 4 ? new Rectangle(346,392,8,8) :
+                    new Rectangle(338+(obj.Quality-1)*8,400,8,8);
+                int side = Math.Max(7,(int)(18*scale));
+                b.Draw(Game1.mouseCursors,new Rectangle(r.X+2,r.Bottom-side-2,side,side),star,Color.White);
+            }
+            if (item?.Stack > 1)
+                Label(b,item.Stack.ToString(),new Rectangle(r.Center.X-2,r.Center.Y,r.Width/2,r.Height/2),true,Color.Maroon);
+            bool sale = tab == PanelTab.Sale;
+            if ((tab == PanelTab.Settings && item is not StardewValley.Objects.Hat) || (id >= 36 && id-36 >= Game1.player.MaxItems) || (sale && !RobotCargo.Eligible(item)))
+                b.Draw(Game1.staminaRect,r,Color.Black*.4f);
+            if (tab == PanelTab.Gifts)
+            {
+                if (!GiftService.ItemAllowed(item)) b.Draw(Game1.staminaRect,r,Color.Black*.4f);
+                else if (bot.Mission?.Gift?.Slot == id || (bot.Mission is null && id==giftSlot && ReferenceEquals(item,giftItem)))
+                { r.Inflate(-3,-3); Outline(b,r,Color.ForestGreen,3); }
+            }
+            if (sale && (bot.Mission is { } m ? RobotCargo.ReservedSlot(m,id,item) : Picked(id)))
+            {
+                r.Inflate(-3,-3);
+                Outline(b,r,Color.ForestGreen,3);
+            }
+        }
+    }
+
+    private string Summary()
+    {
+        if (priceTick.HasValue && unchecked(Game1.ticks-priceTick.Value) < 30) return totals;
+        var picked = selection.Keys.Where(Picked).Select(i=>At(i)!).ToArray();
+        long units = picked.Sum(i=>(long)i.Stack);
+        string estimate;
+        try
+        {
+            long price = picked.Sum(i=>(long)i.Stack*i.sellToStorePrice(Game1.player.UniqueMultiplayerID));
+            estimate = $"{price:N0}g";
+        }
+        catch (Exception)
+        {
+            // Third-party items may not supply a price without additional game context.
+            estimate = "—";
+        }
+        totals = $"{text("panel.units")} {units}     {text("panel.estimate")} {estimate}";
+        priceTick = Game1.ticks;
+        return totals;
+    }
+
+    private string State => bot.Mission is { Gift: { } g } mGift ? text(mGift.Phase == MissionPhase.Returning ? "mission.Returning" :
+        mGift.Failure is not null ? "gift.wait" : mGift.Phase == MissionPhase.Unloading ? "gift.hand" : g.Polls == 0 ? "gift.search" : "gift.go") :
+        text(bot.Mission is { } m ? m.Failure is null ? "mission."+m.Phase : "mission.blockedLabel"
+        : bot.Waiting ? "ui.waiting" : "ui.following");
+
+    private string Caption(int id) => text(id switch
+    {
+        TabStart => "panel.inventory", TabStart+1 => "panel.sale", TabStart+2 => "panel.settings",
+        TabStart+3 => "gift.tab", SendGift => bot.Mission is null ? "gift.send" : "mission.cancel",
+        All => "panel.all", Clear => "panel.clear", Ship => bot.Mission is null ? "mission.sell" : "mission.cancel",
+        Rename => "ui.edit", Mode => bot.Waiting ? "panel.follow" : "panel.wait", Dismantle => "panel.dismantle",
+        Accept => "ui.confirm", _ => "ui.cancel"
+    });
+
+    public override void draw(SpriteBatch b)
+    {
+        if (viewportW != Game1.uiViewport.Width || viewportH != Game1.uiViewport.Height) Layout(FocusId);
+        b.Draw(Game1.fadeToBlackRect,Game1.graphics.GraphicsDevice.Viewport.Bounds,Color.Black*.45f);
+        drawTextureBox(b,xPositionOnScreen,yPositionOnScreen,width,height,Color.White);
+        Label(b,bot.Name,Box(32,12,375,32));
+        Label(b,bot.Model,Box(32,45,375,28));
+        Label(b,$"{text("ui.battery")} {bot.Battery}%   ·   {State}",Box(426,18,327,46));
+        Button(b,Box(766,12,40,44),"×");
+        for (int i=0;i<4;i++) Button(b,Bounds(TabStart+i),Caption(TabStart+i),i==(int)tab);
+        if (dialog != PanelDialog.None)
+        {
+            string question = dialog switch
+            {
+                PanelDialog.Ship => text("mission.confirm").Replace("{count}",selection.Keys.Where(Picked).Sum(i=>(long)At(i)!.Stack).ToString()),
+                PanelDialog.Gift => $"{text("gift.send")} 1 × {giftItem?.DisplayName} → {Villager?.displayName}?",
+                PanelDialog.Recall => text("panel.recall"), PanelDialog.Dismantle => text("panel.removeQuestion"), _ => text("panel.name")
+            };
+            Label(b,question,Box(90,222,652,54),true);
+            if (draft is not null) Button(b,Bounds(Field),draft.Text+"|");
+            Button(b,Bounds(Accept),Caption(Accept));
+            Button(b,Bounds(Cancel),Caption(Cancel));
+        }
+        else if (tab == PanelTab.Settings)
+        {
+            Label(b,State,Box(32,143,740,38));
+            foreach (int id in new[] {Rename,Mode,Dismantle}) Button(b,Bounds(id),id == Rename ? text("panel.name") : Caption(id));
+            var slot = Bounds(HatSlot);
+            var hat = At(HatSlot);
+            drawTextureBox(b,slot.X,slot.Y,slot.Width,slot.Height,Color.White);
+            hat?.drawInMenu(b,Box(430,272,64,64).Center.ToVector2()-new Vector2(32),scale);
+            Label(b,hat?.DisplayName ?? text("hat.empty"),Box(500,278,283,50));
+            Label(b,text("hat.hint"),Box(32,351,768,60));
+            Grid(b,36,36);
+        }
+        else
+        {
+            Label(b,$"{text("ui.cargo")}   {cargo.Count(i=>i is not null)}/{bot.Capacity}",Box(32,142,760,33));
+            if (showFocus && At(FocusId) is Item named)
+                Label(b,named.DisplayName,Box(420,142,380,33),true);
+            Grid(b,0,36);
+            if (tab == PanelTab.Inventory)
+            {
+                Label(b,text("ui.backpack"),Box(32,381,750,36));
+                Grid(b,36,36);
+            }
+            else if (tab == PanelTab.Gifts)
+            {
+                NPC? npc = bot.Mission?.Gift is { } g ? Game1.getCharacterFromName(g.Recipient) : Villager;
+                if (bot.Mission is null)
+                {
+                    Button(b,Bounds(PreviousNpc),"<");
+                    Button(b,Bounds(NextNpc),">");
+                }
+                if (npc is not null)
+                {
+                    if (npc.Portrait is { } portrait) b.Draw(portrait,Box(108,389,80,80),new Rectangle(0,0,64,64),Color.White);
+                    Label(b,npc.displayName,Box(202,398,276,56));
+                }
+                string info = npc is null ? text("gift.none") : GiftService.Available(Game1.player,npc,giftItem) ? text("gift.available") : text("mission.giftDenied");
+                Label(b,bot.Mission is null ? info : State,Box(32,465,760,33));
+                if (bot.Mission is null && giftItem is not null && ReferenceEquals(giftItem,At(giftSlot)))
+                    Label(b,$"{giftItem.DisplayName} × {giftItem.Stack}",Box(32,499,765,32));
+                Button(b,Bounds(SendGift),Caption(SendGift));
+            }
+            else
+            {
+                if (bot.Mission is null)
+                {
+                    Label(b,Summary(),Box(32,384,760,45));
+                    Button(b,Bounds(All),Caption(All));
+                    Button(b,Bounds(Clear),Caption(Clear));
+                }
+                else Label(b,State,Box(32,384,760,45));
+                Button(b,Bounds(Ship),Caption(Ship));
+            }
+        }
+        Label(b,text(pad ? tab == PanelTab.Inventory && dialog == PanelDialog.None ? "panel.padInventory" : "panel.pad" : "panel.keys"),Box(32,628,768,28),true);
+        if (showFocus && currentlySnappedComponent is { } focus) Outline(b,focus.bounds,Color.DarkOrange,Math.Max(2,(int)(4*scale)));
+        var hover = showFocus ? currentlySnappedComponent : Slots.Find(c=>c.bounds.Contains(Game1.getMouseX(),Game1.getMouseY()));
+        if (!showFocus && hover is not null && At(hover.myID) is Item item) drawToolTip(b,item.getDescription(),item.DisplayName,item);
+
+        drawMouse(b);
+    }
+}

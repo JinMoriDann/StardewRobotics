@@ -1,12 +1,115 @@
 # Tarefas
 
-- [x] Inspecionar ambiente e confrontar versões com as fontes oficiais.
-- [x] Definir contrato F0, arquitetura, sequência de fases e testes.
-- [x] Criar projeto, manifesto, entrada e catálogos.
-- [x] Verificar integridade do projeto e compilar a entrada contra SMAPI real usando Roslyn.
-- [ ] Restaurar ModBuildConfig, concluir build Release e inspecionar o ZIP.
-- [ ] Confirmar inicialização pelo SMAPI até o menu.
-- [ ] Inicializar Git em sessão com escrita permitida na pasta .git.
-- [x] Registrar resultados e bloqueios.
+## Situação 0.5.0
 
-F1 aguarda os critérios de entrada em SPECIFICATION.md e solicitação explícita.
+- [x] Implementar F4 e F5, executar regressões e instalar o ZIP preservando config.json.
+- [ ] Executar o roteiro 0.5.0 e registrar evidências do usuário para F3/F4/F5. F6 aguarda autorização.
+
+## 0.4.0
+
+- [x] Implementar F3, migração e comandos de debug. Validar suíte, ZIP e instalação.
+- [ ] Validar em jogo as transições, andares, destino lotado, comandos e desempenho conforme TESTING.md.
+- [ ] Concluir demais testes manuais da F1 e F2 registrados no histórico.
+
+## Situação da 0.3.0
+
+- [x] Registrar evidências adicionais da F1 e a autorização da F2 com pendências.
+- [x] Implementar movimento, rotas, sprites, interação e compatibilidade de saves.
+- [x] Executar suíte e medições de domínio, compilar Release e conferir distribuição isolada.
+- [ ] Validar F2 no jogo e concluir os casos manuais ainda pendentes da F1.
+
+As listas abaixo registram as etapas de planejamento e das revisões anteriores.
+
+## Histórico da decisão de início
+
+- [x] Registrar a confirmação visual de criação e renderização. Especificar a F2 no mesmo mapa e seus testes.
+- [ ] Completar a matriz de aceite manual da F1 em TESTING.md e obter aceite explícito do responsável.
+
+## F2 — sequência planejada após o aceite
+
+1. Criar cenários determinísticos em grade para distância, caminho, colisão dinâmica, ausência de rota e orçamento compartilhado.
+2. Implementar decisão de seguir, busca incremental e execução do passo. Cobrir retomada, disputa por tile e descarte das rotas.
+3. Ligar o movimento à fazenda via SMAPI, preservar os dados do esquema 1 e desenhar as quatro direções a partir do sprite original.
+4. Executar regressões F1, medir cenários F2-01 a F2-06, gerar Release e ZIP e instalar no perfil isolado. Registrar resultados e entregar para aceite específico da F2.
+
+## F0 aprovada
+
+- [x] Restore, build Release, inspeção do ZIP, inicialização SMAPI e commit 7fc30c7 validados manualmente.
+
+## F1
+
+- [x] Especificar domínio, persistência e critérios F1-01 a F1-06.
+- [x] Implementar entidade, comandos, sprite, diálogo e ciclo de save.
+- [x] Testar regras de domínio, compilar Release e validar ZIP.
+- [x] Extrair o ZIP em Mods-Robotics-Test e comparar os arquivos instalados.
+- [ ] Executar roteiro manual em dois saves e registrar o aceite da F1.
+
+## F1 — correção do spawn 0.2.1
+
+- [x] Diagnosticar o bloqueio e corrigir o fluxo do console.
+- [x] Testar revalidação, compilar 0.2.1 e atualizar o perfil isolado.
+- [x] Repetido em singleplayer. Falha observada na transição foco → menu e registrada no teste 0.2.2.
+
+## F1 — fila de criação 0.2.2
+
+- [x] Corrigir a fila, adicionar cancelamento e tecla configurável.
+- [x] Executar regressões e conferir o pacote instalado.
+- [ ] Retestar console e teclado no jogo.
+
+F2 autorizada pelo responsável com pendências manuais da F1 registradas. Implementar o contrato e executar os cenários automatizados previstos em TESTING.md.
+
+## F3 — navegação entre mapas
+
+Implementar migração e posicionamento limitado; integrar warp, comandos e interação; testar transições rápidas, lotação, confirmação e save legado; compilar e instalar 0.4.0.
+
+## F4 e F5 — transporte e gerenciamento
+
+Implementar armazenamento e transferências, interface, modo e proteção de remoção. Verificar regressões F3, inventário cheio, divisão, identidade, isolamento, persistência e fechamento; gerar pacote e instalar no perfil isolado.
+
+## Revisão 0.5.1
+
+Preparar edição com confirmação/cancelamento, rever distribuição dos controles, traduzir, testar limites e identidade, compilar, empacotar e conferir o perfil isolado.
+
+## Controle e colisão — 0.6.0
+
+Integrar entrada, edição e colisão. Testar limites, contato independente, navegação, pacote e configuração.
+
+## Entrega 0.6.0
+
+Concluídos implementação, traduções, regressões, build Release e instalação isolada 0.6.0. Pendentes controles físicos, colisão percebida no jogo, cenários das minas e reabertura completa com carga.
+
+## Missão de venda — 0.7.0
+
+Implementar estado persistente, elegibilidade, depósito, grafo de mapas, marcha e retorno dinâmico; integrar confirmação, cancelamento e notificações; conferir pacote isolado.
+
+## Entrega 0.7.0
+
+Implementação, suíte de regressão, build Release, conferência do pacote e instalação isolada concluídos. Validação dentro do jogo pendente.
+
+## Painel e venda seletiva — 0.8.0
+
+Implementar abas, navegação, estimativa, confirmação, seleção persistida e desmonte. Cobrir grafo de foco, isolamento de pilhas e compatibilidade. Compilar e verificar pacote e instalação isolada.
+
+## Entrega 0.8.0
+
+Implementação, build Release, 121 verificações automatizadas, conferência de traduções, ZIP e perfil isolado executados. Aceite de usabilidade, dimensões reais e controle físico da 0.8.0 pendente.
+
+## Chapéu cosmético — 0.8.1
+
+Integrar equipamento, renderização, navegação e proteção de remoção. Conferir troca com mochila cheia, persistência nativa, isolamento, pacote e configuração.
+
+## Entrega 0.8.1
+
+Equipamento, desenho, navegação, traduções, testes, pacote e instalação isolada concluídos. Aceite visual e controle físico pendentes.
+
+## Entrega individual de presentes — 0.9.0
+
+Integrar destinatários, reserva e confirmação, replanejamento do percurso, estado social e retorno. Verificar build, testes e distribuição isolada.
+
+## Entrega 0.9.0
+
+Implementação, traduções, testes, build Release, ZIP e instalação isolada concluídos. Validação da 0.9.0 dentro do jogo e pendências manuais da 0.8.1 permanecem abertas.
+
+## Public alpha
+
+Public alpha preparation: audit both Git snapshots, run portable checks, verify ZIP, publish and read back protection and release metadata.

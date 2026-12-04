@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace StardewRobotics.Domain;
+
+internal enum PanelTab { Inventory, Sale, Settings, Gifts }
+internal enum PanelDialog { None, Rename, Ship, Recall, Dismantle, Gift }
+
+internal sealed class PanelNavigation
+{
+    public const int TabStart = 100, All = 110, Clear = 111, Ship = 112, Rename = 120, Mode = 121, Dismantle = 122, HatSlot = 123,
+        PreviousNpc = 140, NextNpc = 141, SendGift = 142, Field = 130, Accept = 131, Cancel = 132;
+    public List<int[]> Rows { get; } = new();
+
+    public PanelNavigation(PanelTab tab, PanelDialog dialog, int backpackSize, bool active)
+    {
+        if (dialog != PanelDialog.None)
+        {
+            if (dialog == PanelDialog.Rename) Rows.Add(new[] { Field });
+            Rows.Add(new[] { Accept,Cancel });
+            return;
+        }
+        Rows.Add(new[] {TabStart,TabStart+1,TabStart+2,TabStart+3});
+        if (tab == PanelTab.Settings)
+        {
+            Rows.Add(new[] {Rename,Mode});
+            Rows.Add(new[] {Dismantle,HatSlot});
+            for (int i=0; i<Math.Clamp(backpackSize,0,36); i+=12)
+                Rows.Add(Enumerable.Range(36+i,Math.Min(12,backpackSize-i)).ToArray());
+            return;
+        }
+        int slots = 36 + (tab == PanelTab.Inventory ? Math.Clamp(backpackSize,0,36) : 0);
+        for (int slot = 0; slot < slots; slot += 12)
+            Rows.Add(Enumerable.Range(slot,Math.Min(12,slots-slot)).ToArray());
+        if (tab == PanelTab.Gifts)
+        {
+            if (!active) Rows.Add(new[] {PreviousNpc,NextNpc});
+            Rows.Add(new[] {SendGift});
+        }
+        if (tab == PanelTab.Sale) Rows.Add(active ? new[] { Ship } : new[] { All,Clear,Ship });
+    }
+
+    public int Neighbor(int id,int direction)
+    {
+        for (int r = 0; r < Rows.Count; r++)
+        {
+            int col = Array.IndexOf(Rows[r],id);
+            if (col < 0) continue;
+            if (direction == 1 || direction == 3)
+                return Rows[r][Math.Clamp(col + (direction == 1 ? 1 : -1),0,Rows[r].Length-1)];
+            int row = Math.Clamp(r + (direction == 0 ? -1 : 1),0,Rows.Count-1);
+            int index = (2*col+1)*Rows[row].Length/(2*Rows[r].Length);
+            return Rows[row][index];
+        }
+        return id;
+    }
+}

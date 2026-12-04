@@ -1,57 +1,42 @@
 # Stardew Robotics
 
-Mod de automação para Stardew Valley. Esta primeira versão contém o ponto de entrada SMAPI e uma mensagem localizada de inicialização. O projeto está na F0. Os robôs jogáveis começam na F1.
+*Your farm. Your robots. Your future.*
 
-## Compilar no Windows
+![Alpha](https://img.shields.io/badge/status-alpha-orange) ![Version](https://img.shields.io/badge/version-0.9.0-blue) ![Code license](https://img.shields.io/badge/code-MIT-green)
 
-Use um SDK .NET com suporte ao alvo net6.0, os assemblies de referência do .NET 6, Stardew Valley para PC e SMAPI instalados na mesma pasta. O projeto adota Stardew Valley 1.6.15 e SMAPI 4.5.2 como base local. O NuGet precisa fornecer Pathoschild.Stardew.ModBuildConfig 4.4.0 durante a primeira restauração.
+![FarmBot MK1](src/StardewRobotics/assets/farmbot-mk1.png)
 
-Na raiz do workspace, execute em PowerShell:
+[Português brasileiro](README.pt-BR.md) · [**⬇ Download the installable mod**](https://github.com/JinMoriDann/StardewRobotics/releases/download/v0.9.0/StardewRobotics-0.9.0.zip) · [All releases](https://github.com/JinMoriDann/StardewRobotics/releases)
 
-```powershell
-$project = '.\src\StardewRobotics\StardewRobotics.csproj'
-$game = $env:STARDEW_GAME_PATH
-dotnet restore $project "-p:GamePath=$game"
-dotnet build $project -c Release --no-restore "-p:GamePath=$game"
-```
+Build a little companionship into farm life. Your FarmBot MK1 follows you through town, carries a second backpack, and can walk a shipment to the farm bin or take a gift to a villager.
 
-Em outro computador, ajuste a variável ao diretório que contém StardewModdingAPI.exe. O pacote oficial resolve as referências do jogo, SMAPI e MonoGame. O build mantém o deploy automático desativado e solicita um ZIP em src/StardewRobotics/bin. Antes de testar, confira o conteúdo conforme [TESTING.md](docs/TESTING.md).
+## Install
 
-Para testar em um perfil de mods isolado, extraia o ZIP gerado e inicie o SMAPI a partir da pasta do jogo:
+1. The reference setup is Stardew Valley 1.6.15 for PC, SMAPI 4.5.2 and singleplayer. Install [SMAPI](https://smapi.io/) by extracting its installer and running the script for your operating system.
+2. Download **StardewRobotics-0.9.0.zip** from the release assets. The separate **Source code** archives are for developers.
+3. Extract into the game's Mods directory. Check for Mods/StardewRobotics/manifest.json. Launch through SMAPI. Players need no compiler.
 
-```powershell
-$testMods = Join-Path $PWD ('.local\smoke-' + [guid]::NewGuid())
-$zip = Get-ChildItem .\src\StardewRobotics\bin -Recurse -Filter '*.zip' |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-Expand-Archive -LiteralPath $zip.FullName -DestinationPath $testMods
-Push-Location $game
-try { & '.\StardewModdingAPI.exe' --mods-path $testMods } finally { Pop-Location }
-```
+## Meet your FarmBot
 
-Ao chegar ao menu, confira a mensagem de inicialização em `%APPDATA%\StardewValley\ErrorLogs\SMAPI-latest.txt`. O ID escolhido é `CaioPariz.StardewRobotics`. Mantenha-o estável após publicação.
+Outside on the farm, press **F8** or enter **robot_spawn Lata** in the SMAPI console. Right-click the robot's feet or face it and press **A**. Use LB/RB, Tab or the tab headings to switch panels. Navigate with the D-pad, stick or arrow keys. B or Esc goes back.
 
-## Versionamento
+| Panel | What you can do |
+| --- | --- |
+| Inventory | Move full stacks with A, Enter or left click. Move one unit with X, Space or right click. Each robot has its own 36 slots. |
+| Sale | Mark individual stacks, review the estimate and confirm. The robot walks to the shipping bin, deposits the goods for overnight payment and returns to you. |
+| Settings | Rename the robot, switch Follow/Wait, equip a native hat, or dismantle an empty, unequipped robot without an active mission. |
+| Gifts | Select a known villager and a cargo stack. Confirm one gift. The robot seeks the recipient, delivers at close range and returns. Cancel from the panel while accessible. |
 
-O projeto inclui .gitignore para saídas de compilação e arquivos locais. Para criar o histórico inicial em uma sessão que possa gravar em .git:
+Companions avoid obstacles, follow across supported map transitions and yield like NPCs after brief sustained contact. Each save keeps its robots, inventory and equipment. English and Brazilian Portuguese are included.
 
-```powershell
-git init -b main
-git add .gitignore AGENTS.md README.md docs src
-git diff --cached --stat
-git commit -m "Configura infraestrutura inicial do Stardew Robotics"
-```
+**Debug console** — robot_list shows IDs and locations. robot_spawn_cancel cancels a pending spawn. robot_remove followed by the full GUID targets one robot. DebugSpawnKey in config.json changes F8.
 
-## Documentos do projeto
+## Alpha validation
 
-- [AGENTS.md](AGENTS.md) e [CONSTITUTION.md](docs/CONSTITUTION.md) orientam manutenção e decisões de design.
-- [SPECIFICATION.md](docs/SPECIFICATION.md) define escopo e aceite. [ARCHITECTURE.md](docs/ARCHITECTURE.md) descreve responsabilidades.
-- [ROADMAP.md](docs/ROADMAP.md) apresenta F0–F9. [TASKS.md](docs/TASKS.md) registra o andamento.
-- [TESTING.md](docs/TESTING.md) registra o ambiente, os testes e os bloqueios da primeira execução. [CHANGELOG.md](docs/CHANGELOG.md) registra alterações.
+The 0.9.0 report records **147 automated checks passed**. Players confirmed following, common map transitions, cargo transfers, separate robot inventories, save-after-sleep persistence and an autonomous shipping trip ending at a moving player. Opening the panel with a controller was observed. End-to-end controller navigation, hats and native gift friendship effects still need playtesting. Dynamic mines and inaccessible routes limit autonomous trips. See the [test record](docs/TESTING.md) for individual pending cases.
 
-## Referências consultadas antes da escolha das versões
+## Project
 
-- [Guia de criação de mods e alvo .NET 6](https://stardewvalleywiki.com/Modding:Modder_Guide/Get_Started)
-- [SMAPI e compatibilidade](https://smapi.io/)
-- [Versão publicada do ModBuildConfig](https://www.nuget.org/packages/Pathoschild.Stardew.ModBuildConfig/4.4.0)
-- [Configuração do build, caminho do jogo e empacotamento](https://github.com/Pathoschild/SMAPI/blob/develop/docs/technical/mod-package.md)
-- [Catálogos de tradução e código pt](https://stardewvalleywiki.com/Modding:Translations)
+[Roadmap](docs/PUBLIC-ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [Build and contribute](CONTRIBUTING.md) · [Report bugs or suggest features](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
+
+Created by Caio Pariz. Built with SMAPI and Pathoschild's ModBuildConfig for Stardew Valley by ConcernedApe. The image above is the mod's own sprite. Contributions of genuine in-game screenshots and short gameplay clips are welcome.
