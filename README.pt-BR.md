@@ -1,43 +1,70 @@
+<div align="center">
+
 # Stardew Robotics
 
-*Your farm. Your robots. Your future.*
+<img src="src/StardewRobotics/assets/farmbot-mk1.png" width="96" alt="FarmBot MK1 — sprite original do robô do mod">
 
-![Alpha](https://img.shields.io/badge/status-alpha-orange) ![Version](https://img.shields.io/badge/version-0.9.0-blue) ![Code license](https://img.shields.io/badge/code-MIT-green)
+**Build. Customize. Automate.**
 
-![FarmBot MK1](src/StardewRobotics/assets/farmbot-mk1.png)
+![Versão](https://img.shields.io/badge/version-0.9.0-blue)
+![Alpha experimental](https://img.shields.io/badge/status-experimental_alpha-orange)
+[![Licença MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[English](README.md) · [**Baixar o mod instalável**](https://github.com/JinMoriDann/StardewRobotics/releases/download/v0.9.0/StardewRobotics-0.9.0.zip) · [Releases](https://github.com/JinMoriDann/StardewRobotics/releases)
+[![Baixar Stardew Robotics](https://img.shields.io/badge/Baixar-StardewRobotics.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/JinMoriDann/StardewRobotics/releases/download/v0.9.0/StardewRobotics.zip)
 
-O FarmBot MK1 acompanha você, carrega itens e faz viagens por conta própria. Esta versão alpha para singleplayer é o primeiro passo rumo a uma oficina de robótica na fazenda.
+[English](README.md) · [Notas da versão](https://github.com/JinMoriDann/StardewRobotics/releases/tag/v0.9.0) · [Relatar problema](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
 
-## Instalação
+</div>
 
-Use Stardew Valley para PC 1.6.15 com SMAPI 4.5.2 como referência. Baixe o [SMAPI](https://smapi.io/), extraia, execute o instalador para seu sistema e selecione instalar. Extraia StardewRobotics-0.9.0.zip na pasta Mods. Confira Mods/StardewRobotics/manifest.json e inicie pelo SMAPI. Os arquivos “Source code” são para desenvolvimento.
+Leve uma companhia robótica para a fazenda. Seu **FarmBot MK1** acompanha você, carrega uma segunda mochila, leva mercadorias selecionadas à caixa de remessas e entrega presentes aos aldeões.
 
-## Como jogar
+**A 0.9.0 é uma alpha experimental para singleplayer.** Faça backup dos saves antes de experimentar. Automação agrícola, oficina de robótica e progressão de fabricação são planos futuros; por enquanto, o robô é criado com uma tecla de debug ou comando no console.
 
+## Requisitos
 
-Na versão 0.9.0, abra o robô com clique direito ou fique de frente para ele e pressione **A**. Use **LB/RB**, **Tab** ou clique nos títulos para alternar entre as quatro abas.
+| Requisito | Ambiente de referência |
+| --- | --- |
+| Stardew Valley | PC, versão 1.6.15 |
+| SMAPI | 4.5.2 ou superior; [instalar SMAPI](https://smapi.io/) |
+| Modo de jogo | Singleplayer; multiplayer sem validação |
+| Outros mods | Nenhuma dependência adicional de mod |
 
-- **Inventário** mostra os 36 espaços do robô e a mochila. **A**, Enter ou clique esquerdo transfere uma pilha. **X**, Espaço ou clique direito transfere uma unidade.
-- **Venda** permite marcar pilhas individualmente ou selecionar tudo. Confira as unidades e a estimativa, escolha **Enviar para venda** e confirme. O robô vai até a caixa e volta ao jogador. A remessa é paga no fechamento do dia. A mesma aba permite cancelar durante a missão.
-- **Configurações** permite renomear, alternar o acompanhamento e desmontar um robô vazio e livre de missão. Na mochila dessa aba, selecione um chapéu para equipar ou trocar. Selecione o slot equipado para devolver o chapéu à mochila. Retire o chapéu antes de confirmar o desmonte.
+As evidências locais usam Windows. Linux, macOS e outras versões do jogo/SMAPI continuam sem validação. Jogadores não precisam compilar nem baixar o código-fonte.
 
-- **Presentes** permite escolher um aldeão conhecido pelo retrato e uma pilha da carga. Confirme o envio de uma unidade. O robô procura o aldeão, entrega quando está ao lado dele e retorna. Durante o percurso, a aba permite cancelar.
+## Instale em quatro passos
 
-O direcional, o analógico e as setas movem o foco. **B** ou **Esc** retorna. Para atravessar o robô, mantenha a direção pressionada por cerca de meio segundo.
+1. Instale o [SMAPI](https://smapi.io/): extraia o download, execute o instalador do seu sistema e siga as instruções.
+2. Baixe **StardewRobotics.zip** pelo botão verde acima ou em **Assets**, na página da versão. Os downloads separados **Source code** do GitHub são para desenvolvimento.
+3. Extraia o ZIP na pasta **Mods** do jogo. O resultado deve ser `Mods/StardewRobotics/manifest.json`, ao lado de `StardewRobotics.dll`. Evite uma pasta extra dentro de outra.
+4. Inicie pelo **SMAPI** e abra seu save com backup.
 
-A tecla de debug F8 cria um FarmBot com nome padrão. Para trocar a tecla, edite `DebugSpawnKey` em `StardewRobotics/config.json` no perfil de mods e reinicie o jogo. `robot_spawn_cancel` cancela um pedido em espera.
+Para atualizar, feche o jogo e substitua os arquivos do mod. Guarde uma cópia dos saves e de qualquer `config.json` personalizado. Antes de desinstalar, retire os itens e chapéus dos robôs e faça backup do save.
 
-Use `robot_spawn Lata` no console SMAPI enquanto estiver no exterior da fazenda. Clique com o botão direito no tile aos pés do robô, a até um tile de distância. Para removê-lo, use `robot_remove` seguido do ID completo mostrado no console. As mudanças são gravadas ao salvar o dia.
+## Conheça seu FarmBot
 
+Na área externa da fazenda, pressione **F8** ou digite `robot_spawn Lata` no console SMAPI. Clique com o botão direito nos pés do robô ou fique de frente para ele e pressione **A** no controle. Troque as abas com **LB/RB**, **Tab** ou pelos títulos. Navegue com direcional, analógico ou setas; **B/Esc** volta.
 
-Use também robot_list para consultar nomes, mapas e GUIDs. O robô desvia de obstáculos, atravessa mapas acessíveis e mantém inventário, modo, nome e equipamento por save. Interface em português brasileiro e inglês.
+| Aba | O que fazer |
+| --- | --- |
+| Inventário | Carregue 36 pilhas por robô. A, Enter ou clique esquerdo transfere uma pilha; X, Espaço ou clique direito transfere uma unidade. |
+| Venda | Selecione pilhas, confira a estimativa e confirme. O robô deposita na caixa da fazenda e retorna. O pagamento ocorre durante a noite. |
+| Configurações | Renomeie, alterne Seguir/Esperar e equipe um chapéu nativo. Desmonte apenas um robô vazio, sem equipamento e sem missão ativa. |
+| Presentes | Escolha um aldeão conhecido e uma pilha da carga; confirme uma unidade. O robô procura o destinatário, entrega e retorna. É possível cancelar durante a viagem. |
 
-## Validação e próximos passos
+Os robôs desviam de obstáculos, atravessam transições suportadas entre mapas e cedem passagem após contato contínuo breve. Nome, equipamento e carga ficam associados ao save. Inclui inglês e português brasileiro.
 
-O relatório 0.9.0 registra 147 verificações automatizadas. Foram observados no jogo acompanhamento, viagens entre mapas comuns, transferências, persistência após dormir e missão de venda com retorno ao jogador em movimento. A abertura pelo controle foi confirmada. Chapéus, navegação completa por controle, entrega social e ganho exato de amizade ainda exigem validação. Minas dinâmicas e rotas inacessíveis limitam missões. Veja o [histórico de testes](docs/TESTING.md).
+`robot_list` mostra IDs e locais; `robot_spawn_cancel` cancela uma criação em espera. `robot_remove` seguido do GUID completo seleciona um robô. Para trocar F8, altere `DebugSpawnKey` no `config.json` e reinicie o jogo.
 
-[Roadmap](docs/PUBLIC-ROADMAP.md) · [Bugs e sugestões](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose) · [Contribuir](CONTRIBUTING.md)
+## Testado e pendente
 
-Criado por Caio Pariz. Stardew Valley pertence aos seus titulares. A integração utiliza SMAPI e ModBuildConfig. A imagem acima é o sprite do mod.
+**Passaram 147 verificações locais completas e 93 portáteis.** Evidências anteriores no jogo cobrem acompanhamento, transições comuns, transferências, inventários separados, persistência após dormir e venda com retorno ao jogador em movimento. A abertura do painel pelo controle foi observada.
+
+Continuam pendentes: navegação completa com controle físico, aparência dos chapéus, efeitos de amizade e limites dos presentes nativos, inventário após reiniciar completamente o jogo e minas dinâmicas/rotas inacessíveis. As verificações automatizadas não substituem esses testes. Veja as [evidências](docs/TESTING.md) e as [notas 0.9.0](docs/RELEASE-0.9.0.md).
+
+## Explore o projeto
+
+[Roadmap público](docs/PUBLIC-ROADMAP.md) · [Histórico](docs/CHANGELOG.md) · [Compilar e contribuir](CONTRIBUTING.md) · [Estrutura para Nexus](docs/NEXUS.md) · [Segurança](SECURITY.md) · [Convivência](CODE_OF_CONDUCT.md)
+
+Criado por **Caio Pariz / JinMoriDann**. O cabeçalho usa o sprite real do mod. Ainda não foram publicadas capturas ou GIFs de gameplay; são bem-vindos [registros reais sem dados pessoais](docs/media/README.md).
+
+O material original do projeto usa a [licença MIT](LICENSE). Stardew Valley pertence a ConcernedApe e aos respectivos titulares. SMAPI e ModBuildConfig são projetos independentes; suas dependências e os arquivos do jogo não são distribuídos neste download.

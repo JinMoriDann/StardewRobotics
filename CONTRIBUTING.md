@@ -16,8 +16,10 @@ Public CI runs the portable suite on .NET 8. The full suite adds native item int
 
 ## Release
 
-Build the matching manifest version and test using an isolated mods profile. Use the ModBuildConfig distribution ZIP from the Release output. Check that its only contents under StardewRobotics/ are the mod DLL, manifest, both locale files and both original sprites. Test ZIP integrity, inspect the version and compare installed payload hashes. Tag the reviewed main commit with v followed by the version and attach the installable ZIP to a GitHub pre-release. List observed and outstanding manual cases.
+Build the matching manifest version and test using an isolated mods profile. Use the ModBuildConfig distribution ZIP from the Release output, add the repository LICENSE as StardewRobotics/LICENSE.txt and name the final archive StardewRobotics.zip. Its seven entries must be the mod DLL, manifest, both locale files, both original sprites and LICENSE.txt. Never include game assemblies, dependency DLLs, debug symbols or local configuration. Test ZIP integrity, inspect the version and compare installed payload hashes. Tag the reviewed main commit with v followed by the version and attach the installable ZIP to a GitHub pre-release. List observed and outstanding manual cases.
 
 ## Rights and media
 
-MIT covers original project code. Stardew Valley, its art and game assemblies belong to their respective owners. Dependencies retain their own licenses. Ship only the original mod payload. For screenshots and GIFs, submit genuine gameplay captures you have permission to publish, with alt text, under docs/media/.
+MIT covers original project material, including the robot sprites. Third-party material remains under its own terms. Stardew Valley, its art and game assemblies belong to their respective owners. Dependencies retain their own licenses. Ship only the original mod payload. For screenshots and GIFs, submit genuine gameplay captures you have permission to publish, with alt text, under docs/media/.
+
+The green README button uses the explicit alpha asset URL. GitHub excludes pre-releases from `releases/latest`; switch to `releases/latest/download/StardewRobotics.zip` only after publishing a stable release with that asset. Keep the experimental label until manual acceptance is complete.

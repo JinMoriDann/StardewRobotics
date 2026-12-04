@@ -281,3 +281,7 @@ Roteiro manual pendente:
 ## Public alpha packaging
 
 The full local suite passed 147 checks. The portable subset passed 93 using SDK 8 and its offline JSON assembly. NuGet restore via the public feed was unavailable locally. All six release entries matched the isolated install byte for byte. Hosted Actions and manual playtesting remain pending.
+
+## Publication verification — 2026-12-04
+
+Release build succeeded with two NU1900 warnings: the NuGet vulnerability feed was unavailable. The full local suite passed 147 checks; the portable suite passed 93 with an offline Newtonsoft.Json assembly from the licensed local installation. No dependency assembly is included in the public artifact. The six existing runtime payloads are unchanged and match the isolated installation; LICENSE.txt is included as the seventh archive entry. ZIP integrity, version 0.9.0 and matching translation keys were verified again. Manual cases above remain pending. Hosted CI results belong to GitHub Actions and are not inferred from local runs.
