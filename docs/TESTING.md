@@ -336,3 +336,9 @@ Release 0.12.0: 262 verificacoes locais e 160 portateis aprovadas (conjuntos sob
 Validar manualmente o primeiro despertar dentro da casa e a chegada à fazenda com o MK1.
 
 0.12.0 com MK1 inicial: 265 verificações locais e 163 portáteis aprovadas. Cobertura de terreno bloqueado, criação em save vazio e recarga sem duplicação. Validação dentro do jogo pendente.
+
+## 0.12.1 — Android experimental
+
+Pendente em aparelho: carregar save, toque, controle, teclado virtual, abas, todas as missões, chapéus, combustível, navegação e persistência; testar várias resoluções e botão de desenvolvimento.
+
+Regressões DomainChecks e PortableChecks executadas. Release Desktop e Android e Debug Android compilados. ZIPs verificados por CRC e manifesto. Referência do jogo aproximada e validação física pendente conforme ANDROID.md.

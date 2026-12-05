@@ -3,10 +3,27 @@
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
     <EnableHarmony>true</EnableHarmony>
-    <Version>0.12.0</Version>
+    <Version>0.12.1</Version>
     <EnableModDeploy>false</EnableModDeploy>
     <EnableModZip>true</EnableModZip>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(AndroidSmapiPath)' != ''">
+    <TargetFramework>net8.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);ROBOTICS_ANDROID</DefineConstants>
+    <DefineConstants Condition="'$(Configuration)' == 'Debug'">$(DefineConstants);ROBOTICS_MOBILE_DEBUG</DefineConstants>
+    <EnableModZip>false</EnableModZip>
+  </PropertyGroup>
+  <Target Name="SelectAndroidSmapi" BeforeTargets="ResolveAssemblyReferences" Condition="'$(AndroidSmapiPath)' != ''">
+    <ItemGroup>
+      <Reference Remove="StardewModdingAPI;Stardew Valley;SMAPI.Toolkit.CoreInterfaces" />
+      <Reference Include="SMAPI.Toolkit.CoreInterfaces" HintPath="$(AndroidSmapiPath)/SMAPI.Toolkit.CoreInterfaces.dll" Private="false" />
+      <Reference Include="StardewValley" HintPath="$(AndroidSmapiPath)/StardewValley.dll" Private="false" />
+      <Reference Include="StardewModdingAPI" HintPath="$(AndroidSmapiPath)/StardewModdingAPI.dll" Private="false" />
+    </ItemGroup>
+  </Target>
+  <Target Name="AndroidManifest" AfterTargets="Build" Condition="'$(AndroidSmapiPath)' != ''">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/platforms/android/manifest.json" DestinationFolder="$(TargetDir)" />
+  </Target>
   <ItemGroup>
     <PackageReference Include="Pathoschild.Stardew.ModBuildConfig" Version="4.4.0" />
     <None Update="manifest.json;i18n/**/*.json;assets/**/*.png" CopyToOutputDirectory="PreserveNewest" />

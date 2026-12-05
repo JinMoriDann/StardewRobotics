@@ -62,6 +62,14 @@ internal sealed partial class ModEntry : Mod
         };
         helper.Events.GameLoop.ReturnedToTitle += (_, _) => Reset();
         helper.Events.Display.RenderingStep += Draw;
+#if ROBOTICS_MOBILE_DEBUG
+        helper.Events.Display.RenderedHud += (_, e) =>
+        {
+            if (!ShowMobileSpawn) return;
+            e.SpriteBatch.Draw(Game1.staminaRect, MobileSpawnBounds, Color.DarkGreen);
+            e.SpriteBatch.DrawString(Game1.smallFont, "+ Bot", new Vector2(MobileSpawnBounds.X + 8, MobileSpawnBounds.Y + 8), Color.White);
+        };
+#endif
         helper.Events.Input.ButtonPressed += Interact;
         Monitor.Log(T("mod.loaded"), LogLevel.Info);
     }
@@ -454,8 +462,20 @@ internal sealed partial class ModEntry : Mod
         return blocked;
     }
 
+#if ROBOTICS_MOBILE_DEBUG
+    private bool ShowMobileSpawn => config.ShowMobileSpawnButton && Ready && Context.IsMainPlayer && Context.IsPlayerFree && !Game1.eventUp;
+    private Rectangle MobileSpawnBounds => new(Game1.uiViewport.Width / 2 - 40, 8, 80, 48);
+#endif
     private void Interact(object? sender, ButtonPressedEventArgs e)
     {
+#if ROBOTICS_MOBILE_DEBUG
+        if (e.Button == SButton.MouseLeft && ShowMobileSpawn && MobileSpawnBounds.Contains(Game1.getMouseX(), Game1.getMouseY()))
+        {
+            Helper.Input.Suppress(e.Button);
+            Spawn("mobile-debug", Array.Empty<string>());
+            return;
+        }
+#endif
         if (e.Button == config.DebugSpawnKey && Context.IsWorldReady)
         {
             Helper.Input.Suppress(e.Button);
@@ -468,10 +488,14 @@ internal sealed partial class ModEntry : Mod
             Helper.Input.Suppress(e.Button);
             return;
         }
-        if (!Ready || !Context.IsPlayerFree || Game1.eventUp || !(e.Button == SButton.MouseRight || e.Button.IsActionButton()))
+        bool pointer = e.Button == SButton.MouseRight;
+#if ROBOTICS_ANDROID
+        pointer |= e.Button == SButton.MouseLeft;
+#endif
+        if (!Ready || !Context.IsPlayerFree || Game1.eventUp || !(pointer || e.Button.IsActionButton()))
             return;
         var playerTile = Game1.player.TilePoint;
-        var tile = e.Button == SButton.MouseRight
+        var tile = pointer
             ? new Tile((int)e.Cursor.Tile.X, (int)e.Cursor.Tile.Y)
             : RobotControls.Ahead(new Tile(playerTile.X, playerTile.Y), Game1.player.FacingDirection);
         if (Math.Abs(tile.X - Game1.player.Tile.X) > 1 || Math.Abs(tile.Y - Game1.player.Tile.Y) > 1)

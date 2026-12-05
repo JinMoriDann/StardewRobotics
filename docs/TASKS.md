@@ -161,3 +161,9 @@ Implementados pedido, orcamento, recibo persistente e compra parcial no balcao. 
 Validar criação inicial, terreno ocupado e recarga de save existente.
 
 Criação inicial implementada. Compilação Release concluída e verificações automatizadas aprovadas.
+
+## 0.12.1 — Android experimental
+
+Verificar compilação com referências Android, pacotes separados e regressões do domínio.
+
+Pacotes separados compilados. Validação em dispositivo Android permanece aberta.

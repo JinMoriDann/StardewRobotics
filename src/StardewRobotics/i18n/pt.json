@@ -1,4 +1,6 @@
 {
+  "mobile.single": "Unidade",
+  "mobile.stack": "Pilha",
   "mod.loaded": "Stardew Robotics inicializado.",
   "help.spawn": "robot_spawn [nome] — cria um FarmBot ao lado do jogador.",
   "help.remove": "Use robot_remove <ID completo>.",
