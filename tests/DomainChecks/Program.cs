@@ -11,11 +11,27 @@ static void Check(bool pass, string label)
     Console.WriteLine("PASS " + label);
 }
 
-var starterSave = RobotSave.Empty();
-Check(starterSave.SpawnStarter(4,4,2,(_,_) => false) is null, "starter waits for safe ground");
-Check(starterSave.SpawnStarter(4,4,2,(_,_) => true) is not null, "empty save receives starter");
-var reloadedStarter = JsonConvert.DeserializeObject<RobotSave>(JsonConvert.SerializeObject(starterSave))!.Upgrade();
-Check(reloadedStarter.SpawnStarter(4,4,2,(_,_) => true) is null && reloadedStarter.Robots!.Count == 1, "reloaded starter is unique");
+var chestName = new ChestDestination(Guid.NewGuid(), 2, "Farm", 4, 8, "Chest");
+Check(chestName.ResolveName("  ") == "Chest", "blank chest name retains automatic or saved name");
+Check(chestName.ResolveName("  Tools  ") == "Tools", "explicit chest name trims whitespace");
+var workshop = RobotSave.Empty();
+var original = workshop.Spawn("Legacy", 3, 3, 2, (_,_) => true);
+int charges = 0;
+FarmBot? Create() => workshop.Spawn("Mk1", 4, 4, 2, (_,_) => true, "Workshop");
+Check(workshop.WorkshopStage == 0 && workshop.Robots!.Single() == original, "legacy robot survives undiscovered workshop");
+Check(!workshop.CanOfferRepair && workshop.DiscoverWorkshop() && !workshop.DiscoverWorkshop(), "one discovery per save");
+workshop = JsonConvert.DeserializeObject<RobotSave>(JsonConvert.SerializeObject(workshop))!.Upgrade();
+Check(workshop.CanOfferRepair, "discovery unlocks Robin across reload");
+Check(!workshop.BeginRepair(5, () => false, () => charges++), "unfunded repair refused");
+Check(workshop.BeginRepair(5, () => true, () => charges++) && !workshop.BeginRepair(5, () => true, () => charges++), "repair paid once");
+Check(!workshop.RepairReady(5) && workshop.RepairReady(6), "repair takes one day");
+workshop.WorkshopStage = 3;
+Check(workshop.BuildWorkshopRobot(true, () => false, () => charges++, () => null) == null && workshop.WorkshopStage == 3, "blocked rescue retry");
+Check(workshop.BuildWorkshopRobot(true, () => false, () => charges++, Create) != null && charges == 1, "free rescue");
+workshop = JsonConvert.DeserializeObject<RobotSave>(JsonConvert.SerializeObject(workshop))!.Upgrade();
+Check(workshop.BuildWorkshopRobot(true, () => true, () => charges++, Create) == null, "reload prevents duplicate rescue");
+Check(workshop.BuildWorkshopRobot(false, () => false, () => charges++, Create) == null, "craft requires materials");
+Check(workshop.BuildWorkshopRobot(false, () => true, () => charges++, Create) != null && charges == 2, "craft charges once after placement");
 
 var a = RobotSave.Empty();
 var b = RobotSave.Empty();
@@ -248,3 +264,6 @@ foreach(int space in new[]{0,1}) {
     limited.Settle(MissionPhase.Unloading,_=>(20,5),()=>coins,(_,n)=>Math.Min(n,space),cost=>coins-=cost);
     Check(coins==(space==0?500:380),"shopping charges only delivered cargo, free slots "+space);
 }
+
+Check(NavigationSurface.Allows(true,true,true) && !NavigationSurface.Allows(true,false,false) && !NavigationSurface.Allows(true,true,false),"bridge deck, open water and broken deck");
+Check(NavigationSurface.ElevatorServes(5,5) && !NavigationSurface.ElevatorServes(10,9) && !NavigationSurface.ElevatorServes(9,20) && !NavigationSurface.ElevatorServes(125,150),"mine elevator access");

@@ -26,6 +26,16 @@ internal static class CargoChecks
 
     public static void Run(Action<bool,string> check)
     {
+        var closed = WorkshopBuilding.Create(false, "", "", "aged", "interior", "discover");
+        var open = WorkshopBuilding.Create(true, "", "", "restored", "interior", "discover");
+        check(closed.ActionTiles.Count == 2 && closed.ActionTiles.All(t => t.Action == "discover")
+            && closed.ActionTiles.Select(t => t.Tile.X).OrderBy(x => x).SequenceEqual(new[]{0,1})
+            && closed.ActionTiles.All(t => t.Tile.Y == 1), "both abandoned facade tiles discover");
+        check(open.Texture != closed.Texture && open.Size == closed.Size && open.HumanDoor.X == 1
+            && open.HumanDoor.Y == 1 && open.IndoorMap == "interior" && closed.IndoorMap == null, "restoration changes sprite and unlocks native door in place");
+        var map = WorkshopInterior.CreateWorkshopMap();
+        check(map.Properties["Warp"].ToString() == "5 9 Farm 0 0"
+            && map.GetLayer("Buildings").Tiles[5,9] == null, "restored interior has accessible native exit");
         var a = RobotSave.Empty();
         var bot = a.Spawn("Lata", 5,5,0,(_,_) => true)!;
         check(bot.Capacity == 36 && !bot.Waiting, "36 slots and follow by default");

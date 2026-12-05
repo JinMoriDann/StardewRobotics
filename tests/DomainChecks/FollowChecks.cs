@@ -9,6 +9,30 @@ internal static class FollowChecks
 {
     public static void Run(Action<bool, string> check)
     {
+        check(!MissionNavigation.ReturnDestinationStable(129,100) && MissionNavigation.ReturnDestinationStable(130,100), "return crossing waits for stable owner map");
+        var camera = new MissionNavigation(640,640,640,480,64);
+        check(camera.Multiplier(true,new(12,12),new(13,12)) == 1 &&
+            camera.Multiplier(true,new(6,12),new(7,12)) == 1 &&
+            camera.Multiplier(true,new(3,12),new(4,12)) == 2 &&
+            camera.Multiplier(false,new(12,12),new(13,12)) == 3, "mission camera: visible, entering margin, offscreen, remote");
+        foreach (bool local in new[]{true,false})
+        {
+            var robot = new FarmBot { Id = Guid.NewGuid(), X = 0, Y = 0, Mission = new RobotMission { Phase = MissionPhase.Returning } };
+            var fleet = new List<FarmBot>{robot};
+            var goals = new Dictionary<Guid,Tile>{{robot.Id,new(6,0)}};
+            var missionWalker = new FarmFollowers();
+            bool blockedStep = false;
+            void Advance() => missionWalker.Update(fleet,new(9,0),1d/60,4,t => t.Y == 0 && t.X >= 0 && !(blockedStep && t.X == 1),
+                goals,localPlayer:local,camera:camera);
+            Advance();
+            check(Math.Abs(missionWalker.Get(robot.Id)!.Progress - (local ? 8d : 12d)/60) < .0001, "mission step multiplier");
+            blockedStep = true;
+            Advance();
+            check(robot.X == 0 && missionWalker.Get(robot.Id)!.Next == null, "accelerated step respects new collision");
+            blockedStep = false;
+            for (int i=0;i<180;i++) { if(i==40) goals[robot.Id]=new(8,0); Advance(); }
+            check(robot.X == 7, "accelerated return stops adjacent to moving target");
+        }
         var bots = new List<FarmBot>();
         FarmBot Add(int x, int y)
         {
@@ -96,9 +120,61 @@ internal static class FollowChecks
         check(walker.Get(legacy.Id)!.Progress is > 0 and < .33 && walker.Reserved(new(9,2)),
             "mid-step obstacle reverses gradually with reservation held");
 
+        Crossings(check);
+
         foreach (int count in new[] { 0, 1, 5 })
             foreach (bool wall in new[] { false, true })
                 Measure(count, wall);
+    }
+
+    private static void Crossings(Action<bool,string> check)
+    {
+        foreach (var phase in new[] { MissionPhase.Outbound, MissionPhase.Returning })
+        foreach (int ownerOffset in new[] { -1, 0, 1 })
+        {
+            var bot = new FarmBot { Id = Guid.NewGuid(), Location = "Farm", X = 1, Y = 2 };
+            var fleet = new List<FarmBot> { bot };
+            var arrivals = new MapArrival();
+            arrivals.Begin(fleet);
+            bot.Mission = new SellInventoryMission { Robot = bot.Id, Phase = phase };
+            var maps = new MapWalkers();
+            var ownerMap = "Farm";
+            bool clear = true;
+            foreach (var nextMap in new[] { "BusStop", "Town" })
+            {
+                var from = bot.Location!;
+                var walker = maps.For(from);
+                var goals = new Dictionary<Guid,Tile> { [bot.Id] = new(7,2) };
+                bool Open(Tile t) => t.X >= 0 && t.X < 12 && t.Y >= 0 && t.Y < 5 && t != new Tile(4,2);
+                walker.Update(fleet, new(9,2), .1, 4, Open, goals);
+                var motion = walker.Get(bot.Id);
+                void OwnerCrosses()
+                {
+                    maps.Leave(ownerMap, fleet);
+                    ownerMap = nextMap;
+                    maps.For(ownerMap);
+                    arrivals.Place(fleet, ownerMap, new(9,2), Open, _ => false);
+                }
+                if (ownerOffset < 0) OwnerCrosses();
+                clear &= bot.Location == from && ReferenceEquals(maps.For(from).Get(bot.Id), motion);
+                for (int i = 0; i < 120; i++)
+                {
+                    maps.For(from).Update(fleet, new(9,2), .1, 4, Open, goals);
+                    clear &= Open(new(bot.X,bot.Y));
+                }
+                clear &= new Tile(bot.X,bot.Y).Distance(new(7,2)) == 1;
+                walker.Remove(bot);
+                bot.Location = nextMap;
+                bot.X = 1;
+                bot.Y = 2;
+                var destinationWalker = maps.For(nextMap);
+                destinationWalker.Update(fleet, new(9,2), .1, 4, Open, goals);
+                var arrivedMotion = destinationWalker.Get(bot.Id);
+                if (ownerOffset >= 0) OwnerCrosses();
+                clear &= ReferenceEquals(maps.For(nextMap).Get(bot.Id), arrivedMotion) && bot.Location == nextMap;
+            }
+            check(clear, $"mission {phase}, owner warp offset {ownerOffset}: successive maps and route detour");
+        }
     }
 
     private static void Measure(int count, bool wall)

@@ -3,6 +3,25 @@ using System.Collections.Generic;
 
 namespace StardewRobotics.Domain;
 
+internal readonly record struct MissionNavigation(int X, int Y, int Width, int Height, int TileSize)
+{
+    private const int Visible = 1, Offscreen = 2, Remote = 3;
+
+    public static bool ReturnDestinationStable(int now, int changed) => unchecked(now - changed) >= 30;
+
+    public int Multiplier(bool local, Tile from, Tile to)
+    {
+        if (!local) return Remote;
+        if (TileSize <= 0 || Width <= 0 || Height <= 0) return Visible;
+        // Include the entire step and a margin for the sprite, hat and camera movement.
+        int left = (Math.Min(from.X, to.X) - 2) * TileSize;
+        int top = (Math.Min(from.Y, to.Y) - 2) * TileSize;
+        int right = (Math.Max(from.X, to.X) + 3) * TileSize;
+        int bottom = (Math.Max(from.Y, to.Y) + 3) * TileSize;
+        return right >= X && bottom >= Y && left <= X + Width && top <= Y + Height ? Visible : Offscreen;
+    }
+}
+
 internal sealed class WalkState
 {
     public int Facing = 2;
@@ -57,7 +76,7 @@ internal sealed class FarmFollowers
     }
 
     public bool Update(List<FarmBot> bots, Tile player, double dt, double speed, Func<Tile, bool> walkable,
-        IReadOnlyDictionary<Guid, Tile>? goals = null, int budget = 64, bool localPlayer = true, Func<Tile,bool>? missionWalkable = null, IReadOnlyDictionary<Guid, Tile>? collectionGoals = null)
+        IReadOnlyDictionary<Guid, Tile>? goals = null, int budget = 64, bool localPlayer = true, Func<Tile,bool>? missionWalkable = null, IReadOnlyDictionary<Guid, Tile>? collectionGoals = null, MissionNavigation? camera = null)
     {
         dt = Math.Clamp(dt, 0, .1);
         time += dt;
@@ -103,7 +122,7 @@ internal sealed class FarmFollowers
                     continue;
                 }
 
-                if (s.Path is not null && s.Target.Distance(target) > (mission || collecting ? 0 : 2) && time >= s.RetryAt)
+                if (s.Path is not null && s.Target.Distance(target) > (collecting || (mission && bot.Mission!.Phase != MissionPhase.Returning) ? 0 : 2) && time >= s.RetryAt)
                     s.Path = null;
                 if (s.Path is null)
                 {
@@ -142,7 +161,8 @@ internal sealed class FarmFollowers
                 s.Retreating = true;
                 s.Block(time);
             }
-            double advance = Math.Min(1, dt * speed) + s.Carry;
+            int multiplier = mission ? camera?.Multiplier(localPlayer, here, destination) ?? 1 : 1;
+            double advance = Math.Min(1, dt * speed * multiplier) + s.Carry;
             s.Carry = 0;
             s.Gait += advance;
             if (s.Retreating)
@@ -169,4 +189,31 @@ internal sealed class FarmFollowers
         cursor = (cursor + 1) % bots.Count;
         return moved;
     }
+}
+
+internal sealed class MapWalkers
+{
+    private readonly Dictionary<string, FarmFollowers> maps = new();
+
+    public FarmFollowers For(string location)
+    {
+        if (!maps.TryGetValue(location, out var walkers))
+            maps[location] = walkers = new();
+        return walkers;
+    }
+
+    public void Leave(string location, IEnumerable<FarmBot> fleet)
+    {
+        if (!maps.TryGetValue(location, out var walkers)) return;
+        bool hasMission = false;
+        foreach (var bot in fleet)
+        {
+            if (bot.Location != location) continue;
+            if (bot.Mission is null) walkers.Remove(bot);
+            else hasMission = true;
+        }
+        if (!hasMission) maps.Remove(location);
+    }
+
+    public void Clear() => maps.Clear();
 }

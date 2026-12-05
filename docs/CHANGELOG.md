@@ -1,5 +1,11 @@
 # Histórico de alterações
 
+## 0.13.0 — Oficina Abandonada
+
+O galpão na fazenda pode ser descoberto e restaurado por Robin. A oficina contém um MK1 desativado e uma bancada para fabricar companheiros adicionais. A criação automática no carregamento foi removida.
+
+O deslocamento autônomo mantém seu estado quando o jogador muda de mapa. Após uma travessia do robô, a próxima passagem usa seu mapa de chegada. Rotas sem progresso são reavaliadas e esperas por portas mantêm o tratamento de acesso temporário.
+
 ## 0.11.0 — Central de Missões e logística de baús
 
 O painel reúne Inventário, Missões e Configurações. Cada proprietário pode nomear baús e enviar robôs para depositar ou retirar quantidades selecionadas. A transferência ocorre junto ao baú e respeita o estoque e o espaço disponíveis. O transporte é gratuito.
@@ -93,3 +99,15 @@ Causa: receiveGift(showResponse:false) ainda substituia a animacao do proprietar
 0.12.0: primeiro FarmBot automático ao carregar uma fazenda sem robôs.
 
 0.12.1: pacote Android experimental com toque no robô e seleção unidade/pilha; requisitos Desktop preservados.
+0.12.2 — Teclado do jogo por toque para nomes de robôs e baús, limpeza de foco do próprio painel, nome automático de baú, prévia do tipo e cor atuais e diagnóstico Android opcional da barra de ferramentas.
+
+### 0.13.0 — Correção de posicionamento
+
+A oficina usa base 2×2. A busca prioriza o fundo da casa real, verifica a rota a pé e executa a validação nativa com a fazenda ativa. Diagnóstico: robot_workshop_info e robot_workshop_retry.
+
+0.13.0: interação nos dois tiles da fachada abandonada e serviço de restauração no balcão da Robin após descoberta. Validação dos recursos na confirmação e da saída do interior antes de concluir. Novos sprites externos e ferramentas na parede interna. Comandos de diagnóstico restritos ao perfil de desenvolvimento.
+
+
+Missões e retorno adaptam a velocidade à câmera e reaproveitam passagens válidas. O retorno tolera pequenos deslocamentos do jogador e aguarda estabilização do mapa antes da travessia.
+
+0.13.0 local: travessia de pontes sobre água e rotas de missão pela escada de saída e elevadores desbloqueados em andares ativos das minas.

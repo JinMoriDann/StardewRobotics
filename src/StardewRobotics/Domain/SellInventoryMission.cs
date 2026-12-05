@@ -5,7 +5,10 @@ namespace StardewRobotics.Domain;
 
 internal enum MissionPhase { Outbound, Unloading, Returning }
 
-internal sealed record ChestDestination(Guid Id, long Owner, string Map, int X, int Y, string Name);
+internal sealed record ChestDestination(Guid Id, long Owner, string Map, int X, int Y, string Name)
+{
+    public string ResolveName(string input) => string.IsNullOrWhiteSpace(input) ? Name : input.Trim();
+}
 internal sealed record ChestOrder(Guid DestinationId, bool Withdraw, Dictionary<string,int> Quantities);
 
 internal class RobotMission

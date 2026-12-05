@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/StardewRobotics/Domain/*.cs" Link="Domain/%(Filename)%(Extension)" />
+    <Compile Include="../../src/StardewRobotics/WorkshopBuilding.cs;../../src/StardewRobotics/WorkshopInterior.cs" />
     <Compile Include="../../src/StardewRobotics/RobotCargo.cs" Link="RobotCargo.cs" />
     <Compile Include="../../src/StardewRobotics/CollectionService.cs" Link="CollectionService.cs" />
     <Compile Include="../../src/StardewRobotics/RobotHat.cs" Link="RobotHat.cs" />

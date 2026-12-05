@@ -14,7 +14,7 @@ internal static class ChestLogistics
 
     internal static Chest? Resolve(ChestDestination destination)
     {
-        var map = Game1.getLocationFromName(destination.Map);
+        var map = MissionTravel.Resident(destination.Map);
         return MissionTravel.Supported(map) && map!.Objects.TryGetValue(new Vector2(destination.X,destination.Y),out var obj)
             && obj is Chest chest && Supported(chest) && chest.modData.TryGetValue(Key,out var token)
             && token == destination.Id.ToString() ? chest : null;
