@@ -6,19 +6,19 @@
 
 **Build. Customize. Automate.**
 
-![Version](https://img.shields.io/badge/version-0.9.0-blue)
+![Version](https://img.shields.io/badge/version-0.12.0-blue)
 ![Experimental alpha](https://img.shields.io/badge/status-experimental_alpha-orange)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[![Download Stardew Robotics](https://img.shields.io/badge/Download-StardewRobotics.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/JinMoriDann/StardewRobotics/releases/download/v0.9.0/StardewRobotics.zip)
+[![Download Stardew Robotics](https://img.shields.io/badge/Download-StardewRobotics.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/JinMoriDann/StardewRobotics/releases/latest/download/StardewRobotics.zip)
 
-[Português brasileiro](README.pt-BR.md) · [Release notes](https://github.com/JinMoriDann/StardewRobotics/releases/tag/v0.9.0) · [Report a bug](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
+[Português brasileiro](README.pt-BR.md) · [Release notes](https://github.com/JinMoriDann/StardewRobotics/releases/tag/v0.12.0) · [Report a bug](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
 
 </div>
 
 Bring a little robotic companionship to farm life. Your **FarmBot MK1** follows you, carries a second backpack, takes selected goods to the shipping bin and delivers gifts to villagers.
 
-**0.9.0 is an experimental, singleplayer alpha.** Back up your saves before trying it. Farming automation, a robotics workshop and crafting progression are future plans; spawning currently uses a debug key or console command.
+**0.12.0 is an experimental singleplayer alpha.** Back up your save. Load a farm with no robots to receive a starter MK1 outside the farmhouse.
 
 ## Requirements
 
@@ -47,9 +47,8 @@ Outside on the farm, press **F8** or enter `robot_spawn Lata` in the SMAPI conso
 | Panel | What you can do |
 | --- | --- |
 | Inventory | Carry 36 stacks per robot. Transfer a stack with A, Enter or left click; one item with X, Space or right click. |
-| Sale | Select cargo stacks, review the estimate and confirm. The robot deposits them in the farm shipping bin, then returns. Payment happens overnight. |
-| Settings | Rename, switch Follow/Wait and equip a native hat. Dismantle only an empty, unequipped robot with no active mission. |
-| Gifts | Choose a known villager and a cargo stack, then confirm delivery of one item. The robot seeks the recipient and returns after handoff. Cancellation is available during the trip. |
+| Missions | Ship goods, deliver gifts, deposit or fetch chest items, or shop. A successful shopping trip costs 100g plus the purchased items. |
+| Settings | Enable optional auto-collection for 5 coal per day. Rename, switch Follow/Wait and equip a native hat. Dismantle only an empty, unequipped robot with no active mission. |
 
 Robots avoid obstacles, cross supported map transitions and yield after brief sustained contact. Names, equipment and cargo are stored per save. English and Brazilian Portuguese are included.
 
@@ -57,7 +56,7 @@ Robots avoid obstacles, cross supported map transitions and yield after brief su
 
 ## Tested and pending
 
-**147 full local checks and 93 portable checks passed.** Earlier gameplay evidence covers following, common map transitions, cargo transfers, separate inventories, persistence after sleeping and a shipping trip returning to a moving player. Opening the panel with a controller was observed.
+**265 full local checks and 163 portable checks passed.** Earlier gameplay evidence covers following, common map transitions, cargo transfers, separate inventories, persistence after sleeping and a shipping trip returning to a moving player. Opening the panel with a controller was observed.
 
 Still pending: a full physical-controller walkthrough, hat appearance, native gifting friendship effects and limits, inventory after a full game restart, and dynamic mines/inaccessible routes. Automated checks do not replace these playtests. See [test evidence](docs/TESTING.md) and [0.9.0 notes](docs/RELEASE-0.9.0.md).
 

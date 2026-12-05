@@ -8,6 +8,25 @@ namespace StardewRobotics;
 
 internal static class GiftService
 {
+    public static void Deliver(Farmer owner,NPC recipient,StardewValley.Object item)
+    {
+        if (!recipient.CanReceiveGifts()) return;
+        int points = GiftFriendship.Points(recipient.getGiftTasteForThisItem(item),item.Quality,
+            recipient.isBirthday(),owner.spouse == recipient.Name && owner.isMarriedOrRoommates());
+        // receiveGift(showResponse:false) still replaces the owner's animation
+        // and its tool-completion callback. Only apply the social transaction.
+        owner.onGiftGiven(recipient,item);
+        Game1.stats.GiftsGiven++;
+        if (!IsTea(item))
+        {
+            var friendship = owner.friendshipData[recipient.Name];
+            friendship.GiftsToday++;
+            friendship.GiftsThisWeek++;
+            friendship.LastGiftDate = new WorldDate(Game1.Date);
+        }
+        owner.changeFriendship(points,recipient);
+    }
+
     public static bool ItemAllowed(Item? item) => item is StardewValley.Object obj && obj.Stack > 0 &&
         obj is not StardewValley.Objects.Trinkets.Trinket && !obj.bigCraftable.Value && !obj.questItem.Value && !obj.specialItem && !obj.isLostItem &&
         string.IsNullOrEmpty(obj.questId.Value) && string.IsNullOrEmpty(obj.orderData.Value) &&

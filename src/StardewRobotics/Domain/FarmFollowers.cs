@@ -12,6 +12,7 @@ internal sealed class WalkState
     public double Carry;
     public bool Retreating;
     public bool Following;
+    public bool Collecting;
     public FarmRoute? Search;
     public Stack<Tile>? Path;
     public Tile Target;
@@ -56,7 +57,7 @@ internal sealed class FarmFollowers
     }
 
     public bool Update(List<FarmBot> bots, Tile player, double dt, double speed, Func<Tile, bool> walkable,
-        IReadOnlyDictionary<Guid, Tile>? goals = null, int budget = 64, bool localPlayer = true)
+        IReadOnlyDictionary<Guid, Tile>? goals = null, int budget = 64, bool localPlayer = true, Func<Tile,bool>? missionWalkable = null, IReadOnlyDictionary<Guid, Tile>? collectionGoals = null)
     {
         dt = Math.Clamp(dt, 0, .1);
         time += dt;
@@ -76,10 +77,16 @@ internal sealed class FarmFollowers
             bool mission = bot.Mission is not null;
             Tile target = player;
             if (mission && (goals is null || !goals.TryGetValue(bot.Id, out target))) continue;
+            bool collecting = !mission && collectionGoals is not null && collectionGoals.TryGetValue(bot.Id, out target);
+            if (!mission && !collecting) target = player;
             if (!mission && (bot.Waiting || !localPlayer)) continue;
             if (!states.TryGetValue(bot.Id, out var s)) states[bot.Id] = s = new WalkState();
+            if (s.Collecting != collecting || (collecting && s.Target != target))
+            { s.Path = null; s.Search = null; s.RetryAt = 0; s.Target = target; }
+            s.Collecting = collecting;
             var here = new Tile(bot.X, bot.Y);
-            bool Free(Tile t) => (!localPlayer || t != player) && !occupied.Contains(t) && walkable(t);
+            var canWalk = mission ? missionWalkable ?? walkable : walkable;
+            bool Free(Tile t) => (!localPlayer || t != player) && !occupied.Contains(t) && canWalk(t);
 
             if (s.Next is null)
             {
@@ -87,6 +94,7 @@ internal sealed class FarmFollowers
                 if (distance <= 1) s.Following = false;
                 if (distance > 3) s.Following = true;
                 if (mission) s.Following = distance > 1;
+                if (collecting) s.Following = distance > 0;
                 if (!s.Following)
                 {
                     s.Path = null;
@@ -95,7 +103,7 @@ internal sealed class FarmFollowers
                     continue;
                 }
 
-                if (s.Path is not null && s.Target.Distance(target) > (mission ? 0 : 2) && time >= s.RetryAt)
+                if (s.Path is not null && s.Target.Distance(target) > (mission || collecting ? 0 : 2) && time >= s.RetryAt)
                     s.Path = null;
                 if (s.Path is null)
                 {
@@ -104,7 +112,7 @@ internal sealed class FarmFollowers
                     {
                         if (time < s.RetryAt) continue;
                         // If the four adjacent slots are occupied, settle in the second ring.
-                        int radius = mission ? 1 : Free(new(player.X,player.Y-1)) || Free(new(player.X+1,player.Y))
+                        int radius = collecting ? 0 : mission ? 1 : Free(new(player.X,player.Y-1)) || Free(new(player.X+1,player.Y))
                             || Free(new(player.X,player.Y+1)) || Free(new(player.X-1,player.Y)) ? 1 : 2;
                         if (distance <= radius) { s.RetryAt = time + .5; continue; }
                         s.Search = new FarmRoute(here, target, radius);
@@ -129,7 +137,7 @@ internal sealed class FarmFollowers
             }
 
             var destination = s.Next.Value;
-            if (!s.Retreating && ((localPlayer && destination == player) || !walkable(destination)))
+            if (!s.Retreating && ((localPlayer && destination == player) || !canWalk(destination)))
             {
                 s.Retreating = true;
                 s.Block(time);

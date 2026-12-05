@@ -12,17 +12,17 @@ using static StardewRobotics.Domain.PanelNavigation;
 
 namespace StardewRobotics;
 
-internal sealed class RobotMenu : IClickableMenu
+internal sealed partial class RobotMenu : IClickableMenu
 {
     private readonly FarmBot bot;
     private readonly IList<Item> cargo;
-    private readonly Action toggle, renamed, dismantle;
+    private readonly Action toggle, renamed, dismantle, collect;
     private readonly Action<IReadOnlyDictionary<int,string>> dispatch;
     private readonly Func<string,string> text;
     private readonly Action<Exception> report;
     private readonly Dictionary<int,Item> selection = new();
     private Dictionary<int,string> confirmed = new();
-    private readonly int[] remembered = {0,0,Rename,0};
+    private readonly int[] remembered = {0,150,Rename,0,0,154,154,167};
     private readonly Action<NPC,int,string> sendGift;
     private NPC[] villagers = Array.Empty<NPC>();
     private int villagerIndex, giftSlot = -1;
@@ -46,8 +46,9 @@ internal sealed class RobotMenu : IClickableMenu
     public Guid RobotId => bot.Id;
 
     public RobotMenu(FarmBot bot,IList<Item> cargo,Action toggle,Action renamed,
-        Action<IReadOnlyDictionary<int,string>> dispatch,Action<NPC,int,string> sendGift,Action dismantle,Func<string,string> text,Action<Exception> report)
+        Action<IReadOnlyDictionary<int,string>> dispatch,Action<NPC,int,string> sendGift,Action dismantle,Action collect,List<ChestDestination> chests,Action<ChestOrder> sendOrder,Action<ShoppingOrder> buy,Func<string,string> text,Action<Exception> report)
     {
+        this.buy = buy; this.chests = chests; this.sendOrder = sendOrder;
         this.bot = bot;
         this.cargo = cargo;
         this.toggle = toggle;
@@ -55,6 +56,7 @@ internal sealed class RobotMenu : IClickableMenu
         this.dispatch = dispatch;
         this.sendGift = sendGift;
         this.dismantle = dismantle;
+        this.collect = collect;
         this.text = text;
         this.report = report;
         pad = Game1.options.gamepadControls && !Game1.lastCursorMotionWasMouse;
@@ -67,11 +69,15 @@ internal sealed class RobotMenu : IClickableMenu
 
     private Rectangle Bounds(int id)
     {
+        if (id == 166) return Box(32,360,768,56);
+        if (id >= 167 && id <= 174) return Box(32+(id-167)%2*384,270+(id-167)/2*70,378,52);
+        if (id >= 150 && id <= 165) return LogisticsBounds(id);
         if (id < 72) return Box(32+id%12*64,(id < 36 ? 178 : 424)+(id%36/12)*64,64,64);
-        if (id >= TabStart && id < TabStart+4) return Box(32+(id-TabStart)*192,79,186,56);
+        if (id >= TabStart && id < TabStart+4) return Box(32+(id-TabStart)*256,79,250,56);
         return id switch
         {
             All => Box(32,446,224,56), Clear => Box(268,446,225,56), Ship => Box(505,446,294,56),
+            Collect => Box(32,345,366,52),
             Rename => Box(32,190,366,60), Mode => Box(420,190,380,60), Dismantle => Box(32,270,366,68), HatSlot => Box(420,270,380,68),
             PreviousNpc => Box(32,397,62,62), NextNpc => Box(490,397,62,62), SendGift => Box(32,534,765,58),
             Field => Box(158,295,516,58), Accept => Box(158,372,246,60), _ => Box(428,372,246,60)
@@ -128,7 +134,7 @@ internal sealed class RobotMenu : IClickableMenu
         Layout(remembered[(int)tab]);
     }
 
-    private void Cycle(int step) => Switch((PanelTab)(((int)tab+step+4)%4));
+    private void Cycle(int step) => Switch((PanelTab)(((tab > PanelTab.Settings ? 1 : (int)tab)+step+3)%3));
 
     public bool HandlePad(SButton button)
     {
@@ -166,6 +172,7 @@ internal sealed class RobotMenu : IClickableMenu
 
     private void Back()
     {
+        if (dialog == PanelDialog.None && tab > PanelTab.Settings) { Switch(PanelTab.Missions); return; }
         if (dialog == PanelDialog.None) { exitThisMenu(); return; }
         if (draft is not null) draft.Selected = false;
         draft = null;
@@ -177,10 +184,10 @@ internal sealed class RobotMenu : IClickableMenu
     {
         origin = caller;
         dialog = next;
-        Layout(next == PanelDialog.Rename ? Field : Cancel);
-        if (next != PanelDialog.Rename) return;
+        Layout(next is PanelDialog.Rename or PanelDialog.ChestName ? Field : Cancel);
+        if (next is not (PanelDialog.Rename or PanelDialog.ChestName)) return;
         draft = new TextBox(Game1.content.Load<Texture2D>("LooseSprites\\textBox"),null,Game1.smallFont,Game1.textColor)
-            { Width = 510, limitWidth = false, textLimit = 24, Text = bot.Name, Selected = true };
+            { Width = 510, limitWidth = false, textLimit = 24, Text = next == PanelDialog.ChestName ? destination?.Name ?? "" : bot.Name, Selected = true };
         if (pad) Game1.showTextEntry(draft);
     }
 
@@ -235,6 +242,9 @@ internal sealed class RobotMenu : IClickableMenu
             if (id != Accept) return;
             switch (dialog)
             {
+                case PanelDialog.ChestName:
+                    if (!SaveChestName(draft!.Text)) return;
+                    break;
                 case PanelDialog.Rename:
                     if (!bot.TryRename(draft!.Text)) { Game1.showRedMessage(text("ui.invalid")); return; }
                     renamed(); break;
@@ -255,7 +265,9 @@ internal sealed class RobotMenu : IClickableMenu
             Back();
             return;
         }
-        if (id >= TabStart && id < TabStart+4) { Switch((PanelTab)(id-TabStart)); return; }
+        if (id >= 166 && id <= 174) { ShoppingAction(id); return; }
+        if (id >= 150 && id <= 165) { LogisticsAction(id); return; }
+        if (id >= TabStart && id < TabStart+3) { Switch((PanelTab)(id-TabStart)); return; }
         if (id < 72)
         {
             if (tab == PanelTab.Inventory) Transfer(id,int.MaxValue);
@@ -291,6 +303,7 @@ internal sealed class RobotMenu : IClickableMenu
                 giftSignature = RobotCargo.Signature(giftItem);
                 Open(PanelDialog.Gift,id);
                 break;
+            case Collect: collect(); break;
             case HatSlot: ChangeHat(-1); break;
             case Rename: Open(PanelDialog.Rename,id); break;
             case Mode: if (bot.Mission is null) toggle(); else Game1.showRedMessage(text("mission.active")); break;
@@ -424,10 +437,10 @@ internal sealed class RobotMenu : IClickableMenu
 
     private string Caption(int id) => text(id switch
     {
-        TabStart => "panel.inventory", TabStart+1 => "panel.sale", TabStart+2 => "panel.settings",
+        TabStart => "panel.inventory", TabStart+1 => "log.missions", TabStart+2 => "panel.settings",
         TabStart+3 => "gift.tab", SendGift => bot.Mission is null ? "gift.send" : "mission.cancel",
         All => "panel.all", Clear => "panel.clear", Ship => bot.Mission is null ? "mission.sell" : "mission.cancel",
-        Rename => "ui.edit", Mode => bot.Waiting ? "panel.follow" : "panel.wait", Dismantle => "panel.dismantle",
+        Collect => bot.AutoCollect ? "collect.on" : "collect.off", Rename => "ui.edit", Mode => bot.Waiting ? "panel.follow" : "panel.wait", Dismantle => "panel.dismantle",
         Accept => "ui.confirm", _ => "ui.cancel"
     });
 
@@ -440,11 +453,12 @@ internal sealed class RobotMenu : IClickableMenu
         Label(b,bot.Model,Box(32,45,375,28));
         Label(b,$"{text("ui.battery")} {bot.Battery}%   ·   {State}",Box(426,18,327,46));
         Button(b,Box(766,12,40,44),"×");
-        for (int i=0;i<4;i++) Button(b,Bounds(TabStart+i),Caption(TabStart+i),i==(int)tab);
+        for (int i=0;i<3;i++) Button(b,Bounds(TabStart+i),Caption(TabStart+i),i==(tab > PanelTab.Settings ? 1 : (int)tab));
         if (dialog != PanelDialog.None)
         {
             string question = dialog switch
             {
+                PanelDialog.ChestName => text("log.name"),
                 PanelDialog.Ship => text("mission.confirm").Replace("{count}",selection.Keys.Where(Picked).Sum(i=>(long)At(i)!.Stack).ToString()),
                 PanelDialog.Gift => $"{text("gift.send")} 1 × {giftItem?.DisplayName} → {Villager?.displayName}?",
                 PanelDialog.Recall => text("panel.recall"), PanelDialog.Dismantle => text("panel.removeQuestion"), _ => text("panel.name")
@@ -454,16 +468,23 @@ internal sealed class RobotMenu : IClickableMenu
             Button(b,Bounds(Accept),Caption(Accept));
             Button(b,Bounds(Cancel),Caption(Cancel));
         }
+        else if (tab == PanelTab.Shopping) DrawShopping(b);
+        else if (tab is PanelTab.Missions or PanelTab.Deposit or PanelTab.Withdraw) DrawLogistics(b);
         else if (tab == PanelTab.Settings)
         {
             Label(b,State,Box(32,143,740,38));
-            foreach (int id in new[] {Rename,Mode,Dismantle}) Button(b,Bounds(id),id == Rename ? text("panel.name") : Caption(id));
+            foreach (int id in new[] {Rename,Mode,Dismantle,Collect}) Button(b,Bounds(id),id == Rename ? text("panel.name") : Caption(id));
             var slot = Bounds(HatSlot);
             var hat = At(HatSlot);
             drawTextureBox(b,slot.X,slot.Y,slot.Width,slot.Height,Color.White);
             hat?.drawInMenu(b,Box(430,272,64,64).Center.ToVector2()-new Vector2(32),scale);
             Label(b,hat?.DisplayName ?? text("hat.empty"),Box(500,278,283,50));
-            Label(b,text("hat.hint"),Box(32,351,768,60));
+            int coal = CollectionService.Coal(cargo);
+            bool paid = bot.CollectionPaidDay == Game1.Date.TotalDays;
+            Label(b,$"{text("collect.coal")}: {coal} | {text("collect.cost")}",Box(420,342,380,26));
+            Label(b,$"{text("collect.autonomy")}: {coal / CollectionFuel.DailyCost + (paid ? 1 : 0)} {text("collect.days")}",Box(420,371,380,26));
+            string status = !bot.AutoCollect ? "off" : bot.Mission is not null || bot.Waiting ? "paused" : !paid ? "fuel" : "ready";
+            Label(b,text("collect.status."+status),Box(32,399,768,24));
             Grid(b,36,36);
         }
         else

@@ -12,6 +12,8 @@ internal sealed class FarmBot
     public int Capacity => Mk1Capacity;
     public RobotMission? Mission { get; set; }
     public bool Waiting { get; set; }
+    public bool AutoCollect { get; set; }
+    public int CollectionPaidDay { get; set; } = -1;
     public Guid Id { get; init; }
     public string Name { get; set; } = "";
     public bool TryRename(string draft)
@@ -31,6 +33,7 @@ internal sealed class FarmBot
 // Nullable fields distinguish an incomplete envelope from a new farm.
 internal sealed record RobotSave(int? Schema, List<FarmBot>? Robots)
 {
+    public List<ChestDestination> Chests { get; init; } = new();
     public static RobotSave Empty() => new(3, new List<FarmBot>());
 
     public bool IsValid()
@@ -54,6 +57,9 @@ internal sealed record RobotSave(int? Schema, List<FarmBot>? Robots)
     public static bool IsValidName(string? name) =>
         !string.IsNullOrWhiteSpace(name) && name.Length <= 32
         && name.All(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_');
+
+    public FarmBot? SpawnStarter(int x, int y, int facing, Func<int, int, bool> canPlace)
+        => Robots?.Count == 0 ? Spawn(FarmBot.Mk1, x, y, facing, canPlace) : null;
 
     public FarmBot? Spawn(string name, int x, int y, int facing, Func<int, int, bool> canPlace)
     {

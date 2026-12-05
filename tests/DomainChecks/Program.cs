@@ -11,6 +11,12 @@ static void Check(bool pass, string label)
     Console.WriteLine("PASS " + label);
 }
 
+var starterSave = RobotSave.Empty();
+Check(starterSave.SpawnStarter(4,4,2,(_,_) => false) is null, "starter waits for safe ground");
+Check(starterSave.SpawnStarter(4,4,2,(_,_) => true) is not null, "empty save receives starter");
+var reloadedStarter = JsonConvert.DeserializeObject<RobotSave>(JsonConvert.SerializeObject(starterSave))!.Upgrade();
+Check(reloadedStarter.SpawnStarter(4,4,2,(_,_) => true) is null && reloadedStarter.Robots!.Count == 1, "reloaded starter is unique");
+
 var a = RobotSave.Empty();
 var b = RobotSave.Empty();
 var first = a.Spawn("Lata", 10, 10, 2, (_, _) => true)!;
@@ -173,3 +179,72 @@ foreach (PanelDialog dialog in Enum.GetValues<PanelDialog>())
 var inventoryFocus = new PanelNavigation(PanelTab.Inventory,PanelDialog.None,12,false);
 Check(Enumerable.Range(24,12).All(id=>inventoryFocus.Neighbor(id,2)==id+12 && inventoryFocus.Neighbor(id+12,0)==id),
     "crossing robot/backpack preserves all twelve columns");
+
+// Interior navigation regression: native door access and alternate map routes.
+Check(TravelDoor.TryParse("LockedDoorWarp 3 8 HaleyHouse 900 2000 Haley 500",out var house), "parse native friendship door");
+Check(!TravelDoor.TryParse("LockedDoorWarp x 8 House 900 2000",out _) && !TravelDoor.TryParse("MagicWarp 1 2 House",out _), "reject malformed and unknown doors");
+Check(DoorAccess.Blocked(house,859,500,false,false,false,false,false) == "doorWait", "wait before opening");
+Check(DoorAccess.Blocked(house,900,500,false,false,false,false,false) is null, "enter at opening with owner friendship");
+Check(DoorAccess.Blocked(house,2000,500,false,false,false,false,false) == "doorWait", "closing boundary respected");
+Check(DoorAccess.Blocked(house,1000,499,false,false,false,false,false) == "doorFriendship", "friendship restriction respected");
+Check(DoorAccess.Blocked(house,1000,0,true,false,false,false,false) is null, "native winter exception");
+Check(DoorAccess.Blocked(house,2100,500,false,true,false,false,false) is null, "native town key hours exception");
+Check(DoorAccess.Blocked(house,2100,0,false,true,false,false,false) == "doorFriendship", "town key does not bypass friendship");
+Check(DoorAccess.Blocked(house,1000,500,false,true,true,false,true) == "doorWait", "festival precedes native green rain exception");
+Check(DoorAccess.Blocked(house,1000,500,false,false,false,true,false) == "doorWait", "Wednesday closure respected");
+var direct = new Passage("Town",new Tile(1,1),"House",new Tile(2,2));
+var alternative = new Passage("Town",new Tile(4,4),"Back",new Tile(2,2));
+var backDoor = new Passage("Back",new Tile(3,3),"House",new Tile(3,4));
+Check(MapRoute.First("Town","House",new[]{alternative,backDoor}) == alternative, "alternate route after inaccessible door excluded");
+Check(MapRoute.First("Town","Back",new[]{direct,alternative,backDoor}) == alternative, "recipient moved: new destination replanned");
+
+var doorMissionBot = new FarmBot { Id = Guid.NewGuid(), X = 0, Y = 0, Mission = new SellInventoryMission() };
+var doorFollowerBot = new FarmBot { Id = Guid.NewGuid(), X = 0, Y = 2 };
+var doorWalker = new FarmFollowers();
+var doorGoals = new Dictionary<Guid,Tile> { [doorMissionBot.Id] = new(4,0) };
+for (int i=0;i<300;i++) doorWalker.Update(new(){doorMissionBot,doorFollowerBot},new(4,2),1d/60,4,
+    t => t.X >= 0 && t.X <= 4 && t.Y >= 0 && t.Y <= 2 && t.X != 1,doorGoals,64,true,
+    t => t.X >= 0 && t.X <= 4 && t.Y == 0);
+Check(doorMissionBot.X == 3 && doorFollowerBot.X == 0, "authorized mission door path preserves ordinary follower collision");
+
+// Presentation stays deterministic, distance-driven and independent of navigation.
+Check(Enumerable.Range(0,8).Select(i=>RobotAnimation.Sample(i/8d,true,0,0).Frame).SequenceEqual(new[]{0,1,1,1,0,2,2,2}), "animation planted stance between alternating feet");
+Check(RobotAnimation.Sample(.25,true,0,0) == RobotAnimation.Sample(.25,true,100,999), "walking pose depends on distance not clock or identity");
+Check(RobotAnimation.Sample(.25,true,0,0).BodyY == 0 && RobotAnimation.Sample(0,true,0,0).BodyY == 0, "walking body stays grounded");
+Check(Enumerable.Range(0,900).All(i=>RobotAnimation.Sample(1,false,i/100d,0).Frame == 0), "idle never cycles walking frames");
+Check(RobotAnimation.Sample(0,false,6.3,0).HeadX == 1 && RobotAnimation.Sample(0,false,6.3,1).HeadX == -1, "individual curious glance direction");
+Check(RobotAnimation.Sample(0,false,6.3,0) != RobotAnimation.Sample(0,false,6.3,2048), "individual idle phase avoids synchronized fleet");
+Check(RobotAnimation.Sample(0,false,6.3,0) == RobotAnimation.Sample(0,false,15.3,0), "idle cycle repeats deterministically");
+Check(Enumerable.Range(0,900).All(i=> { var p=RobotAnimation.Sample(0,false,i/100d,123); return p.BodyY==0 && Math.Abs(p.HeadX)<=1 && p.HeadY is -1 or 0; }), "idle keeps body anchored and head within one pixel");
+Check(RobotAnimation.Sample(0,false,0,0) == new RobotPose(0,0,0,0), "rest pose preserves original silhouette");
+
+Check(!RobotTransactionAnimation.Sample(-.1,RobotGesture.Gift).Active && !RobotTransactionAnimation.Sample(1.2,RobotGesture.Gift).Active,"transaction gesture bounded lifetime");
+Check(RobotTransactionAnimation.Sample(.6,RobotGesture.Gift).Lift > RobotTransactionAnimation.Sample(.6,RobotGesture.Sale).Lift,"gift presentation distinct from shipping toss");
+Check(RobotTransactionAnimation.Sample(.6,RobotGesture.Gift).HeadY == 1,"successful transaction nod");
+Check(RobotTransactionAnimation.Sample(1.19,RobotGesture.Sale).Alpha < .1f,"transaction item fades before return");
+
+var basket = new ShoppingOrder { Budget=220, Requested=new() { ["a"]=5,["b"]=4,["gone"]=1 } };
+int wallet=400, remainingStock=2;
+void BuyBasket(ShoppingOrder order, MissionPhase phase) =>
+    order.Settle(phase,id=>id=="a"?(30,remainingStock):id=="b"?(25,8):(0,0),()=>wallet,
+        (id,n)=>{ if(id=="a") remainingStock-=n; return n; },cost=>wallet-=cost);
+BuyBasket(basket,MissionPhase.Returning);
+Check(wallet==400 && !basket.Settled,"shopping recall before counter leaves wallet untouched");
+BuyBasket(basket,MissionPhase.Unloading);
+Check(basket.Bought["a"]==2 && basket.Bought["b"]==2 && !basket.Bought.ContainsKey("gone"),"shopping honors current stock and repriced basket");
+Check(basket.Spent==210 && wallet==190,"shopping confirmed budget and single service fee");
+var restoredBasket=JsonConvert.DeserializeObject<ShoppingOrder>(JsonConvert.SerializeObject(basket))!;
+BuyBasket(restoredBasket,MissionPhase.Unloading);
+Check(restoredBasket.Settled && restoredBasket.Spent==210 && wallet==190,"saved shopping receipt cannot replay");
+var secondBasket=new ShoppingOrder { Budget=400, Requested=new(){["a"]=5,["b"]=8} };
+BuyBasket(secondBasket,MissionPhase.Unloading);
+Check(!secondBasket.Bought.ContainsKey("a") && secondBasket.Bought["b"]==3 && wallet==15,"two robots revalidate common stock and wallet");
+var poorBasket=new ShoppingOrder { Budget=int.MaxValue, Requested=new(){["b"]=int.MaxValue} };
+BuyBasket(poorBasket,MissionPhase.Unloading);
+Check(wallet==15 && poorBasket.Spent==0,"insufficient money charges no fee");
+foreach(int space in new[]{0,1}) {
+    var limited=new ShoppingOrder { Budget=500, Requested=new(){["a"]=5} };
+    int coins=500;
+    limited.Settle(MissionPhase.Unloading,_=>(20,5),()=>coins,(_,n)=>Math.Min(n,space),cost=>coins-=cost);
+    Check(coins==(space==0?500:380),"shopping charges only delivered cargo, free slots "+space);
+}

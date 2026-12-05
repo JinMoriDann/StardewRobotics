@@ -285,3 +285,54 @@ The full local suite passed 147 checks. The portable subset passed 93 using SDK 
 ## Publication verification — 2026-12-04
 
 Release build succeeded with two NU1900 warnings: the NuGet vulnerability feed was unavailable. The full local suite passed 147 checks; the portable suite passed 93 with an offline Newtonsoft.Json assembly from the licensed local installation. No dependency assembly is included in the public artifact. The six existing runtime payloads are unchanged and match the isolated installation; LICENSE.txt is included as the seventh archive entry. ZIP integrity, version 0.9.0 and matching translation keys were verified again. Manual cases above remain pending. Hosted CI results belong to GitHub Actions and are not inferred from local runs.
+
+
+
+## Correção 0.9.1 — navegação em interiores
+
+Plano 0.9.1: regressões existentes + parser de portas, limites exatos de horário/amizade, chave/festivais/exceções, filtros de BFS/alternativas/destino móvel. Aceite manual pendente: casa aberta/fechada, quarto com/sem amizade, destinatário movendo, espera até abrir, falha preservando presente e retorno após proprietário mudar mapa. Não confundir aprovação automatizada com teste no jogo.
+
+Resultado observado 0.9.1: 161 checks aprovados (147 existentes + 14 novos). Build Release: zero erros e zero avisos; o runner de testes em .NET 6 emitiu aviso de suporte encerrado. ZIP com sete arquivos validado por leitura e comparado byte a byte com a instalação isolada; configuração preservada e instalação anterior mantida em backup. Nenhum teste dentro do jogo foi executado nesta correção; roteiro manual acima permanece pendente.
+
+
+## Personalidade das animacoes
+
+Criterios: quatro direcoes; passos em velocidades diferentes; esperar por varios ciclos; varios robos sem sincronia forcada; pausar/abrir menu congela animacao; chapeu alinhado; camera/zoom e colisao inalterados. Automacao verifica poses validas e determinismo; aparencia no jogo exige aceite manual.
+
+Resultado observado: 170 verificacoes aprovadas (161 anteriores + nove de animacao). Release: zero avisos e zero erros. ZIP com sete arquivos validado e identico byte a byte ao perfil isolado; config preservada. Nenhum asset foi modificado. Testes visuais dentro do jogo, incluindo chapeus e quatro direcoes, permanecem pendentes.
+
+## Revisao visual: sombra e transacoes
+Planejado: ciclo de passos sem deslocamento vertical, duracao limitada e poses distintas de venda/presente. Manual: sombra sob os pes, oclusao, quatro direcoes, chapeus, transferencia unica, falha sem gesto, pausa e retorno.
+
+Observado: 174 verificacoes passaram; Release com zero erros/avisos; sete arquivos instalados conferidos por SHA-256. Manual pendente: aparencia dos passos/sombra em quatro direcoes, chapeus, gesto com item em venda/presente, pausa, retorno e falhas sem celebracao. Nenhuma validacao visual em jogo executada.
+
+## Correcao 0.9.1: entrega sem interferencia no jogador
+Planejado: regressao dos seis estados do jogador, callback de animacao preservado, regras de pontos/cotas/cha e suite existente. Manual pendente: repetir Robin + retorno a fazenda + foice; confirmar finalizacao da ferramenta, movimento e retorno do robo, inclusive menu/dialogo e outros mapas.
+
+
+Observado: 192 verificacoes aprovadas (174 anteriores + 18 novas). Exercitado GiftService real com dados nativos: ferramenta com proprietario em outro mapa, caminhada, outro mapa, menu/dialogo aberto, repouso e animacao; estados/callback intactos, amizade/historico/cotas atualizados e cha sem consumir cota. Runner sem dispositivo grafico: preservacao do movimento e direcoes/flags testada, nao execucao visual da foice. Release: zero erros/avisos; runner emite NETSDK1138 preexistente. ZIP sete arquivos, sem dependencias do jogo; hashes da instalacao isolada conferidos e config preservada. Manual no jogo segue pendente; nenhuma release publicada.
+
+
+## 0.10.0 — Coleta automatica e combustivel
+Planejado: padrao desligado; 5 carvoes exatos/multiplas pilhas; insuficiente e reabastecimento; toggle/dia/reload; robos independentes; metadata/qualidade/quantidade; capacidade cheia; coleta concorrente repetida; obstaculos/follow/missoes; navegacao UI. Validacao manual no jogo permanece pendente, incluindo toda a lista 0.9.1.
+
+Observado 0.10.0: 217 verificacoes aprovadas (192 anteriores + 25 novas): combustivel exato, toggle/reload/dia/refill, cargo de missao protegido, robos independentes, saves antigos, metadata/qualidade/quantidade, inventario cheio/parcial, claims do jogador, repeticao sem duplicar, recursos por chunk, obstaculos, retorno ao dono, missao sobre coleta e foco por controle. Release: zero erros/avisos; runner mantem aviso NETSDK1138 preexistente. Manual pendente: itens reais em quatro direcoes, movimento do dono, obstaculos dinamicos, varios robos/jogador, dormir/recarregar, abastecer pelo menu, mouse/teclado/controle, zoom/traducoes e toda a validacao 0.9.1 acima. Nao houve teste dentro do jogo.
+
+Pacote 0.10.0: ZIP com sete entradas lidas integralmente (DLL, manifest, dois sprites, EN/PT e licenca), sem dependencias proprietarias. Instalacao isolada atualizada com SHA-256 identico ao stage; config preservada; backup StardewRobotics-before-0.10.0-20261204-190215. Nao publicada.
+
+
+## 0.11.0 — Logística de baús
+
+Validar no jogo cadastro, renomeação, remoção, deslocamento de baú, disputa, interfaces e retorno em mapas distintos com mouse, teclado e controle. Pendências anteriores continuam abertas.
+
+Resultado 0.11.0: 247 verificações automatizadas passaram. Release compilado com zero avisos e erros. ZIP verificado por CRC, lista de arquivos, versão, traduções e correspondência da DLL. Instalação isolada conferida byte a byte. Pendentes no jogo: navegação com controle, mouse e teclado, baú movido ou removido em trânsito, dois robôs no mesmo baú e retorno após salvar e recarregar. Permanecem os testes manuais das fases anteriores.
+
+## 0.12.0 — Compras autônomas
+
+Verificar preço, estoque, orçamento, capacidade, saldo, taxa, concorrência sequencial, cancelamento e recarga. Manter pendências anteriores.
+
+Release 0.12.0: 262 verificacoes locais e 160 portateis aprovadas (conjuntos sobrepostos). Compilacao do mod sem avisos ou erros. ZIP conferido por CRC, lista de arquivos, DLL, manifesto e paridade EN/PT. Backup integral e instalacao isolada comparados byte a byte. Pendentes no jogo: conferir cada balcao, dias e horarios, viagem e espera, controles, recibo, dois robos e recarga antes/depois da compra. Permanecem todas as pendencias anteriores.
+
+Validar manualmente o primeiro despertar dentro da casa e a chegada à fazenda com o MK1.
+
+0.12.0 com MK1 inicial: 265 verificações locais e 163 portáteis aprovadas. Cobertura de terreno bloqueado, criação em save vazio e recarga sem duplicação. Validação dentro do jogo pendente.

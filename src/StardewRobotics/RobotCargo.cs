@@ -10,6 +10,19 @@ namespace StardewRobotics;
 
 internal static class RobotCargo
 {
+    internal static void TransferOrder(RobotMission mission, IList<Item> source, IList<Item> target, int capacity)
+    {
+        if (mission.Phase != MissionPhase.Unloading || mission.Logistics is not { } order) return;
+        for (int slot = 0; slot < source.Count; slot++)
+        {
+            if (source[slot] is not Item item) continue;
+            string key = RobotCargo.StackKey(item);
+            if (!order.Quantities.TryGetValue(key,out int requested) || requested <= 0) continue;
+            order.Quantities[key] -= RobotCargo.Move(source,slot,target,capacity,requested);
+        }
+        mission.Return();
+    }
+
     private static readonly Dictionary<Type, XmlSerializer> serializers = new();
 
     private static XmlSerializer Serializer(Item item)
@@ -182,6 +195,10 @@ internal static class RobotCargo
     }
 
     // The original item stays in its source slot until a destination has accepted it.
+    public static string StackKey(Item item) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(StackData(item).ToString(SaveOptions.DisableFormatting))));
+
+    public static bool Compatible(Item a, Item b) => a.canStackWith(b) && XNode.DeepEquals(StackData(a), StackData(b));
+
     public static int Move(IList<Item> source, int slot, IList<Item> target, int capacity, int requested)
     {
         if (ReferenceEquals(source, target) || slot < 0 || slot >= source.Count || source[slot] is not Item item)
