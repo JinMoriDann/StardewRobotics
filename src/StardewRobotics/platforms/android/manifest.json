@@ -1,0 +1,10 @@
+{
+  "Name": "Stardew Robotics",
+  "Author": "Caio Pariz",
+  "Version": "0.12.1",
+  "Description": "FarmBot MK1 companions follow you between locations.",
+  "UniqueID": "CaioPariz.StardewRobotics",
+  "EntryDll": "StardewRobotics.dll",
+  "MinimumApiVersion": "4.3.2",
+  "UpdateKeys": []
+}

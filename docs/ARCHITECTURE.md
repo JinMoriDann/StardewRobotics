@@ -140,3 +140,7 @@ RobotSave mantém destinos. RobotMission usa MissionTravel; a transferência sí
 Pedido e recibo persistem na missão. O adaptador consulta catálogo nativo e limita operações a mercadorias simples com preço monetário e sem ações especiais.
 
 O carregamento agenda a criação inicial pelo posicionamento existente na fazenda. Sem espaço, tenta novamente.
+
+## 0.12.1 — Android experimental
+
+Compilação condicional Android usa a DLL do fork NRTnarathip. Domínio, inventário e missões são compartilhados.

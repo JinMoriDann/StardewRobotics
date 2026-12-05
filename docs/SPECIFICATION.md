@@ -138,3 +138,7 @@ O jogador confirma produtos, quantidades e teto incluindo taxa única de 100g. S
 Catalogo desta fase: sementes e uma selecao de mercadorias comuns com preco em ouro e estoque ilimitado. Ofertas finitas ficam fora porque sua baixa compartilhada nao foi validada fora da interface nativa. Receitas, servicos, trocas e efeitos especiais ficam fora. A disponibilidade por vendedor e balcao requer validacao manual nas seis lojas.
 
 Ao carregar um save solo sem robôs, um MK1 aparece em terreno livre da fazenda. Saves com robôs mantêm sua população.
+
+## 0.12.1 — Android experimental
+
+Android experimental: abrir o painel tocando no robô adjacente, acessar missões, alternar unidade/pilha. Spawn de teste opcional. Desktop mantém SMAPI 4.5.2.

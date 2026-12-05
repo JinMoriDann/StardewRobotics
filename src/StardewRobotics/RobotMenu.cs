@@ -328,13 +328,24 @@ internal sealed partial class RobotMenu : IClickableMenu
         return false;
     }
 
+#if ROBOTICS_ANDROID
+    private bool singleItem;
+    private bool ShowTransferMode => tab == PanelTab.Inventory && dialog == PanelDialog.None;
+    private Rectangle TransferModeBounds => Box(265,12,145,58);
+#endif
     public override void receiveLeftClick(int x,int y,bool playSound = true)
     {
         pad = showFocus = false;
+#if ROBOTICS_ANDROID
+        if (ShowTransferMode && TransferModeBounds.Contains(x,y)) { singleItem = !singleItem; return; }
+#endif
         if (Box(766,12,40,44).Contains(x,y)) { Back(); return; }
         var hit = Slots.Find(c => c.bounds.Contains(x,y));
         if (hit is null) return;
         if (hit.myID < TabStart || hit.myID > TabStart+3) Focus(hit.myID);
+#if ROBOTICS_ANDROID
+        if (ShowTransferMode && singleItem && hit.myID is >= 0 and < 72) { Transfer(hit.myID,1); return; }
+#endif
         Activate(hit.myID);
     }
 
@@ -449,8 +460,16 @@ internal sealed partial class RobotMenu : IClickableMenu
         if (viewportW != Game1.uiViewport.Width || viewportH != Game1.uiViewport.Height) Layout(FocusId);
         b.Draw(Game1.fadeToBlackRect,Game1.graphics.GraphicsDevice.Viewport.Bounds,Color.Black*.45f);
         drawTextureBox(b,xPositionOnScreen,yPositionOnScreen,width,height,Color.White);
-        Label(b,bot.Name,Box(32,12,375,32));
-        Label(b,bot.Model,Box(32,45,375,28));
+        int titleWidth = 375;
+#if ROBOTICS_ANDROID
+        if (ShowTransferMode)
+        {
+            titleWidth = 220;
+            Button(b, TransferModeBounds, text(singleItem ? "mobile.single" : "mobile.stack"));
+        }
+#endif
+        Label(b,bot.Name,Box(32,12,titleWidth,32));
+        Label(b,bot.Model,Box(32,45,titleWidth,28));
         Label(b,$"{text("ui.battery")} {bot.Battery}%   ·   {State}",Box(426,18,327,46));
         Button(b,Box(766,12,40,44),"×");
         for (int i=0;i<3;i++) Button(b,Bounds(TabStart+i),Caption(TabStart+i),i==(tab > PanelTab.Settings ? 1 : (int)tab));

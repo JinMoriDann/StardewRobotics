@@ -91,3 +91,5 @@ Causa: receiveGift(showResponse:false) ainda substituia a animacao do proprietar
 0.12.0 experimental: missao de compras com lista, precos nativos, orcamento e taxa unica de 100g quando ha aquisicao. Catalogo conservador em Pierre, JojaMart, Clint, Robin, Marnie e Willy.
 
 0.12.0: primeiro FarmBot automático ao carregar uma fazenda sem robôs.
+
+0.12.1: pacote Android experimental com toque no robô e seleção unidade/pilha; requisitos Desktop preservados.

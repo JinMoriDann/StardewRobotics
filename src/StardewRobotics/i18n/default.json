@@ -1,4 +1,6 @@
 {
+  "mobile.single": "One item",
+  "mobile.stack": "Stack",
   "mod.loaded": "Stardew Robotics initialized.",
   "help.spawn": "robot_spawn [name] — creates a FarmBot beside the player.",
   "help.remove": "Use robot_remove <full ID>.",
