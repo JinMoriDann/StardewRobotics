@@ -144,3 +144,30 @@ O carregamento agenda a criação inicial pelo posicionamento existente na fazen
 ## 0.12.1 — Android experimental
 
 Compilação condicional Android usa a DLL do fork NRTnarathip. Domínio, inventário e missões são compartilhados.
+
+## 0.12.2 — Entrada e baús
+Validar foco e teclado em cadastro e renomeação, nome automático, aparência atual do baú, seleção da barra após fechar painel e regressões Desktop. Usar entrada e desenho nativos sem alterar estados do jogador. Compras, depósito e retirada confirmados pelo usuário em Android na versão anterior. Demais testes manuais continuam pendentes.
+
+0.13.0 — Edifício nativo e mapa xTile servido pelo SMAPI. Progresso e dia da restauração acompanham RobotSave. Consultar o mapa real antes de colocar o edifício.
+
+### 0.13.0 — Posicionamento da oficina
+
+Usar a geometria da Farmhouse e separar colisão de movimento do critério nativo de construção.
+
+### 0.13.0 — descoberta e restauração
+Validar descoberta persistente pela fachada, opção no balcão da Robin mesmo sem recursos, pagamento único, entrada nativa no dia seguinte e resgate único após recarga. Preservar posição, saves e sistemas existentes.
+
+
+### Navegação adaptativa
+
+O adaptador fornece a câmera em coordenadas de mundo ao movimento por tile. O planejador reutiliza a primeira passagem enquanto origem, destino, acesso e topologia continuarem válidos.
+
+
+### 0.13.0 — pontes e minas
+
+MissionTravel indexa instâncias residentes por identidade de andar e valida as conexões na chegada. CanWalk consulta propriedades de colisão do mapa ativo.
+
+
+### Mission routes across owner warps
+
+The same per-map walker handles autonomous movement with or without the owner present. Owner arrival clears only following state. Passage completion invalidates the consumed leg.

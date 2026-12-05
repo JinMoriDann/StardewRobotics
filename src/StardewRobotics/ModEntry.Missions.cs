@@ -12,11 +12,13 @@ internal sealed partial class ModEntry
 {
     private readonly Dictionary<Guid,(double Start,RobotGesture Kind,Item Item)> gestures = new();
     private readonly MissionTravel network = new();
-    private readonly Dictionary<string,FarmFollowers> remoteWalkers = new();
+    private readonly MapWalkers mapWalkers = new();
     private readonly Dictionary<Guid,Tile> goals = new();
     private readonly Dictionary<Guid,(Tile Tile,string? Map,int Tick)> progress = new();
     private readonly Dictionary<Guid,int> blockedSince = new();
     private readonly Dictionary<Guid,HashSet<Passage>> rejectedPassages = new();
+    private readonly Dictionary<Guid,(string Destination, Passage Edge)> legs = new();
+    private readonly Dictionary<Guid,int> returnMapChanged = new();
     private int groupCursor;
     private bool refreshTravel = true;
 
@@ -25,7 +27,9 @@ internal sealed partial class ModEntry
         gestures.Clear();
         blockedSince.Clear();
         rejectedPassages.Clear();
-        remoteWalkers.Clear();
+        legs.Clear();
+        returnMapChanged.Clear();
+        mapWalkers.Clear();
         goals.Clear();
         progress.Clear();
         refreshTravel = true;
@@ -66,9 +70,12 @@ internal sealed partial class ModEntry
 
     private void StartTravel(FarmBot bot)
     {
+        returnMapChanged.Remove(bot.Id);
         rejectedPassages.Remove(bot.Id);
         blockedSince.Remove(bot.Id);
-        followers.Remove(bot);
+        legs.Remove(bot.Id);
+        arrivals.Forget(bot.Id);
+        if (bot.Location is string location) mapWalkers.For(location).Remove(bot);
         goals.Remove(bot.Id);
         progress.Remove(bot.Id);
         refreshTravel = true;
@@ -78,8 +85,9 @@ internal sealed partial class ModEntry
     private void Block(FarmBot bot, string reason)
     {
         goals.Remove(bot.Id);
+        progress.Remove(bot.Id);
         var mission = bot.Mission!;
-        if (!blockedSince.TryGetValue(bot.Id,out int since)) blockedSince[bot.Id] = Game1.ticks;
+        if (!blockedSince.TryGetValue(bot.Id,out int since) || mission.Failure == "doorWait" && reason != "doorWait") blockedSince[bot.Id] = Game1.ticks;
         else if (mission.Phase != MissionPhase.Returning && reason != "doorWait" && unchecked(Game1.ticks - since) >= (mission.Gift is null ? 600 : 3600))
         {
             RobotCargo.Release(mission,RobotCargo.Open(bot));
@@ -91,7 +99,7 @@ internal sealed partial class ModEntry
             return;
         }
         if (mission.Failure == reason) return;
-        Monitor.Log($"Mission navigation: robot={bot.Id}, map={bot.Location}, destination={mission.Destination}, phase={mission.Phase}, owner={Game1.player.UniqueMultiplayerID}, time={Game1.timeOfDay}, reason={reason}",LogLevel.Debug);
+        Monitor.Log($"Mission navigation: robot={bot.Id}, map={bot.Location}, tile=({bot.X},{bot.Y}), water={network.Maps.GetValueOrDefault(bot.Location!)?.isWaterTile(bot.X,bot.Y)}, destination={mission.Destination}, phase={mission.Phase}, owner={Game1.player.UniqueMultiplayerID}, time={Game1.timeOfDay}, reason={reason}",LogLevel.Debug);
         mission.Failure = reason;
         Notice(bot,reason);
         dirty = true;
@@ -119,6 +127,8 @@ internal sealed partial class ModEntry
             if (Visible(bot)) localFleet.Add(bot);
         var groups = robots.Where(b => b.Location == activeId || b.Mission is not null)
             .Select(b => b.Location!).Distinct().ToArray();
+        var view = Game1.viewport;
+        var camera = new MissionNavigation(view.X, view.Y, view.Width, view.Height, Game1.tileSize);
         int budget = 64;
         for (int i = 0; i < groups.Length; i++)
         {
@@ -127,11 +137,11 @@ internal sealed partial class ModEntry
             GameLocation? map = here ? local : network.Maps.GetValueOrDefault(id);
             if (map?.map is null) continue;
             var fleet = here ? localFleet : robots.Where(b => b.Location == id).ToList();
-            var walkers = here ? followers : Remote(id);
+            var walkers = mapWalkers.For(id);
             foreach (var bot in fleet.Where(b => b.Mission is not null))
                 MissionTravel.OpenNearby(map,new Tile(bot.X,bot.Y),Game1.player);
             dirty |= walkers.Update(fleet,player,Game1.currentGameTime.ElapsedGameTime.TotalSeconds,
-                here ? speed : 4, t => CanWalk(map,t),goals,budget,here,t => MissionCanWalk(map,t), here ? collectionGoals : null);
+                here ? speed : 4, t => CanWalk(map,t),goals,budget,here,t => MissionCanWalk(map,t), here ? collectionGoals : null, camera);
             budget -= walkers.LastExpansions;
         }
         groupCursor = (groupCursor + 1) % Math.Max(1,groups.Length);
@@ -142,12 +152,6 @@ internal sealed partial class ModEntry
         !map.objects.ContainsKey(new Microsoft.Xna.Framework.Vector2(tile.X,tile.Y)) &&
         !map.terrainFeatures.ContainsKey(new Microsoft.Xna.Framework.Vector2(tile.X,tile.Y)) &&
         !map.characters.Any(n => n.TilePoint.X == tile.X && n.TilePoint.Y == tile.Y);
-
-    private FarmFollowers Remote(string id)
-    {
-        if (!remoteWalkers.TryGetValue(id,out var walkers)) remoteWalkers[id] = walkers = new();
-        return walkers;
-    }
 
     private void RecallGift(FarmBot bot)
     {
@@ -199,28 +203,44 @@ internal sealed partial class ModEntry
                 { Block(bot,"giftWait"); return; }
                 var cargo = RobotCargo.Open(bot);
                 if (gift.Slot >= cargo.Count || !GiftService.Available(Game1.player,recipient,cargo[gift.Slot])) { RecallGift(bot); return; }
-                to = recipient.currentLocation.NameOrUniqueName;
+                to = MapId(recipient.currentLocation);
             }
 
         }
+        if (m.Phase == MissionPhase.Returning && activeMap is StardewValley.Locations.MineShaft mine && from != to &&
+            (!MissionTravel.Supported(mine) || network.Route(from,to,Game1.player,new HashSet<Passage>()) == null))
+        {
+            if (from == "Mine") { Block(bot,"mineWait"); return; }
+            to = "Mine";
+        }
         if (m.Destination != to)
         {
+            if (m.Phase == MissionPhase.Returning) returnMapChanged[bot.Id] = Game1.ticks;
             Monitor.Log($"Mission route recalculated: robot={bot.Id}, from={from}, destination={to}",LogLevel.Trace);
             m.Destination = to; goals.Remove(bot.Id); progress.Remove(bot.Id); rejectedPassages.Remove(bot.Id);
-            (from == activeId ? followers : Remote(from)).Remove(bot); dirty = true;
+            legs.Remove(bot.Id); blockedSince.Remove(bot.Id);
+            mapWalkers.For(from).Remove(bot); dirty = true;
         }
         if (!network.Maps.TryGetValue(from,out var map) || !MissionTravel.Supported(map) ||
             !MissionTravel.Supported(network.Maps.GetValueOrDefault(to)))
         { Block(bot,"region"); return; }
         var here = new Tile(bot.X,bot.Y);
-        var walkers = from == activeId ? followers : Remote(from);
+        var walkers = mapWalkers.For(from);
         Passage? leg = null;
         Tile target;
         if (from != to)
         {
             if (!rejectedPassages.TryGetValue(bot.Id,out var rejected)) rejectedPassages[bot.Id] = rejected = new();
-            leg = network.Route(from,to,Game1.player,rejected);
-            if (leg is null) { rejected.Clear(); Block(bot,network.LastFailure ?? "noRoute"); return; }
+            if (legs.TryGetValue(bot.Id,out var cached) && cached.Destination == to && cached.Edge.From == from &&
+                !rejected.Contains(cached.Edge) && network.Access(cached.Edge,Game1.player) is null)
+                leg = cached.Edge;
+            else
+            {
+                leg = network.Route(from,to,Game1.player,rejected);
+                if (leg is Passage valid) legs[bot.Id] = (to,valid);
+                else legs.Remove(bot.Id);
+            }
+            if (leg is null) { progress.Remove(bot.Id); rejected.Clear(); Block(bot,network.LastFailure ?? "noRoute"); return; }
             target = leg.Value.Exit;
         }
         else if (m.Phase == MissionPhase.Returning) target = player;
@@ -236,7 +256,9 @@ internal sealed partial class ModEntry
 
         if (here.Distance(target) > 1 || walkers.Get(bot.Id)?.Next is not null)
         {
-            if (!progress.TryGetValue(bot.Id,out var last) || last.Tile != here || last.Map != from)
+            if (!progress.TryGetValue(bot.Id,out var last))
+                progress[bot.Id] = (here,from,Game1.ticks);
+            else if (last.Tile != here || last.Map != from)
             {
                 progress[bot.Id] = (here,from,Game1.ticks);
                 blockedSince.Remove(bot.Id);
@@ -253,26 +275,36 @@ internal sealed partial class ModEntry
                     walkers.Remove(bot); progress.Remove(bot.Id); goals.Remove(bot.Id);
                     return;
                 }
+                walkers.Remove(bot);
+                progress.Remove(bot.Id);
                 Block(bot,"blocked");
+                return;
             }
             goals[bot.Id] = target;
             return;
         }
         goals.Remove(bot.Id);
+        progress.Remove(bot.Id);
         walkers.Remove(bot);
         if (leg is Passage edge)
         {
+            if (m.Phase == MissionPhase.Returning && returnMapChanged.TryGetValue(bot.Id,out int changed))
+            {
+                if (!MissionNavigation.ReturnDestinationStable(Game1.ticks,changed)) return;
+                returnMapChanged.Remove(bot.Id);
+            }
             if (network.Access(edge,Game1.player) is string denial) { Block(bot,denial); return; }
             var nextMap = network.Maps[edge.To];
             if (!MissionTravel.Supported(nextMap)) { Block(bot,"region"); return; }
             var at = edge.Entrance;
-            var destWalker = edge.To == activeId ? followers : Remote(edge.To);
+            var destWalker = mapWalkers.For(edge.To);
             foreach (var land in new[] { at, new(at.X,at.Y+1), new(at.X,at.Y-1), new(at.X+1,at.Y), new(at.X-1,at.Y) })
             {
                 if ((edge.To == activeId && land == player) ||
                     session!.Robots!.Any(b => b.Location == edge.To && ((b.X == land.X && b.Y == land.Y) || destWalker.Get(b.Id)?.Next == land)) ||
                     !CanWalk(nextMap,land)) continue;
                 bot.Location = edge.To; bot.X = land.X; bot.Y = land.Y;
+                legs.Remove(bot.Id);
                 rejectedPassages.Remove(bot.Id);
                 m.Failure = null;
                 progress.Remove(bot.Id);
@@ -284,6 +316,7 @@ internal sealed partial class ModEntry
         }
         else if (m.Phase == MissionPhase.Returning)
         {
+            returnMapChanged.Remove(bot.Id);
             if (purchase != null)
             {
                 string details=string.Join(", ",purchase.Requested.Select(p=>
@@ -335,7 +368,7 @@ internal sealed partial class ModEntry
         {
             var owner = Game1.player;
             var pack = RobotCargo.Open(bot);
-            if (recipient.currentLocation != map || !GiftDeliveryMission.AtRecipient(from,here,recipient.currentLocation.NameOrUniqueName,
+            if (recipient.currentLocation != map || !GiftDeliveryMission.AtRecipient(from,here,MapId(recipient.currentLocation),
                 new Tile(recipient.TilePoint.X,recipient.TilePoint.Y)) || delivery.Slot >= pack.Count || pack[delivery.Slot] is not Item item ||
                 !GiftService.Accepts(owner,recipient,item)) { RecallGift(bot); return; }
             var shownGift = item.getOne();

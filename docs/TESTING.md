@@ -286,8 +286,6 @@ The full local suite passed 147 checks. The portable subset passed 93 using SDK 
 
 Release build succeeded with two NU1900 warnings: the NuGet vulnerability feed was unavailable. The full local suite passed 147 checks; the portable suite passed 93 with an offline Newtonsoft.Json assembly from the licensed local installation. No dependency assembly is included in the public artifact. The six existing runtime payloads are unchanged and match the isolated installation; LICENSE.txt is included as the seventh archive entry. ZIP integrity, version 0.9.0 and matching translation keys were verified again. Manual cases above remain pending. Hosted CI results belong to GitHub Actions and are not inferred from local runs.
 
-
-
 ## Correção 0.9.1 — navegação em interiores
 
 Plano 0.9.1: regressões existentes + parser de portas, limites exatos de horário/amizade, chave/festivais/exceções, filtros de BFS/alternativas/destino móvel. Aceite manual pendente: casa aberta/fechada, quarto com/sem amizade, destinatário movendo, espera até abrir, falha preservando presente e retorno após proprietário mudar mapa. Não confundir aprovação automatizada com teste no jogo.
@@ -342,3 +340,46 @@ Validar manualmente o primeiro despertar dentro da casa e a chegada à fazenda c
 Pendente em aparelho: carregar save, toque, controle, teclado virtual, abas, todas as missões, chapéus, combustível, navegação e persistência; testar várias resoluções e botão de desenvolvimento.
 
 Regressões DomainChecks e PortableChecks executadas. Release Desktop e Android e Debug Android compilados. ZIPs verificados por CRC e manifesto. Referência do jogo aproximada e validação física pendente conforme ANDROID.md.
+
+## 0.12.2 — Entrada e baús
+Validar foco e teclado em cadastro e renomeação, nome automático, aparência atual do baú, seleção da barra após fechar painel e regressões Desktop. Usar entrada e desenho nativos sem alterar estados do jogador. Compras, depósito e retirada confirmados pelo usuário em Android na versão anterior. Demais testes manuais continuam pendentes.
+0.12.2: 267 verificações de domínio/integração e 165 portáteis passaram. Builds Release e integridade dos dois ZIPs verificados. Pendente em aparelho: com TraceMobileInput=true no config.json do Android, alternar dois slots longe e perto do robô antes de abrir o painel; cadastrar baú, confirmar, renomear robô, cancelar, fechar e repetir os toques. Comparar com mod desativado e com Android Consolizer e Virtual Keyboard isolados e juntos. Registrar slot, menu, foco e robot intercept no log SMAPI. Comparar baús padrão, coloridos e recoloridos em depósito e retirada. Repetir no Desktop com mouse, teclado e controle. Desligar diagnóstico após o teste.
+
+0.13.0 — Verificar ocupação, migração, cancelamento, recursos, resgate único, save/reload e entrada/saída em ambos os dispositivos.
+
+DomainChecks e PortableChecks passaram. Cobertura de reparo sem saldo, cobrança única, prazo, resgate sem espaço, resgate único após reload e fabricação com/sem recursos. Compilações Release Desktop (zero avisos) e Android (272 avisos) concluídas. Ambos os ZIPs passaram pela verificação CRC e comparação com as saídas. Pendente em jogo: posição e acesso em cada layout e após melhorias da casa, interação com Robin, entrada/saída e seguimento, bancada com mouse/controle/toque e carregamento do mapa em Android real. Pendências anteriores continuam abertas.
+
+### 0.13.0 — Posicionamento da oficina
+
+Validar prioridade atrás da casa, alternativa, bloqueio total, acesso pela frente e repetição do comando.
+
+Executados DomainChecks e PortableChecks, com sucesso. Builds Release Desktop e Android concluídos. ZIPs verificados e instalação isolada Desktop conferida byte a byte, configuração preservada. Inspeção somente leitura de um save local: Farmhouse (59,12), 9×5, porta relativa (5,2), saída (64,15). O mapa e as colisões em execução determinam a posição final. Pendente em jogo: primeira entrada na fazenda, telhado, rota do robô, restauração, retry sem duplicação e Android.
+
+### 0.13.0 — descoberta e restauração
+Validar descoberta persistente pela fachada, opção no balcão da Robin mesmo sem recursos, pagamento único, entrada nativa no dia seguinte e resgate único após recarga. Preservar posição, saves e sistemas existentes.
+
+DomainChecks e PortableChecks passaram. Os testes verificam descoberta após recarga, recusa sem recursos, pagamento e resgate únicos, prazo, fachada, texturas e saída do interior. Build Release Desktop sem avisos; Android compilado com avisos de plataforma. ZIP Desktop e configuração instalada conferidos byte a byte. Pendente em jogo: balcão da Robin, desconto real de 500g/50 madeiras/25 pedras, virada do dia, entrada e saída, ativação e recarga no Windows e Android.
+
+
+### Navegação adaptativa
+
+Cobrir bordas da câmera, velocidade remota, obstáculo dinâmico e chegada adjacente. Validar visualmente ida e retorno no Desktop e Android.
+
+
+286 verificações de domínio e 181 portáteis passaram. Release Desktop sem avisos; Android com 289 avisos de plataforma e zero erros. Ambos os ZIPs verificados byte a byte. Pendentes em jogo: observar reentrada na câmera, mudanças rápidas de mapa do proprietário e conclusão de cada missão nas duas plataformas.
+
+
+### 0.13.0 — pontes e minas
+
+Aceite manual pendente em Windows e Android: ponte externa, praia antes/depois do reparo, água lateral, missões na mina, mudança de andar e espera no saguão.
+
+DomainChecks e PortableChecks passaram. Builds Release Desktop e Android concluídos. ZIPs verificados por CRC e comparação dos arquivos. Perfil isolado atualizado com backup e configuração preservada. Nos mapas nativos, Mountain, Beach e Forest contêm tiles de água com camada Buildings transitável. Travessia e missões em jogo continuam pendentes.
+
+
+### Rotas de missão durante transições do jogador
+
+- Pendente em jogo: atravessar junto, repetir em ambas as ordens e durante o retorno. Conferir presentes, venda, compras, depósito e retirada no Desktop e Android.
+
+**Observado:** DomainChecks e PortableChecks passaram, incluindo as seis combinações de ida/retorno e ordem de travessia. O teste de domínio verifica a retenção do estado por mapa, duas transições consecutivas e o desvio de um tile bloqueado. A execução nativa do warp e as esperas de acesso ainda requerem reprodução manual.
+
+Release Desktop sem avisos. Release Android com 289 avisos de plataforma (CA1416) e zero erros. Os dois ZIPs passaram pela verificação de CRC e conteúdo. O perfil isolado Desktop foi atualizado com backup e preservou a configuração existente.

@@ -3,7 +3,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
     <EnableHarmony>true</EnableHarmony>
-    <Version>0.12.1</Version>
+    <Version>0.13.0</Version>
     <EnableModDeploy>false</EnableModDeploy>
     <EnableModZip>true</EnableModZip>
   </PropertyGroup>

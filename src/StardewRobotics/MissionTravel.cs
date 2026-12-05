@@ -17,7 +17,12 @@ internal sealed class MissionTravel
     public string? LastFailure { get; private set; }
 
     public static bool Supported(GameLocation? map) => map?.map is not null
-        && map is not MineShaft && !map.IsTemporary;
+        && (map is MineShaft floor ? floor.mineLevel is >= 1 and <= 120 && MineShaft.activeMines.Contains(floor) : !map.IsTemporary);
+
+    internal static GameLocation? Resident(string id) =>
+        id.Contains("#mine-",StringComparison.Ordinal) || id.StartsWith("UndergroundMine",StringComparison.Ordinal)
+            ? MineShaft.activeMines.FirstOrDefault(m => ModEntry.MapId(m) == id)
+            : Game1.getLocationFromName(id);
 
     public void Refresh()
     {
@@ -35,13 +40,13 @@ internal sealed class MissionTravel
         var scanned = new HashSet<string>();
         while (pending.TryDequeue(out var map))
         {
-            if (!scanned.Add(map.NameOrUniqueName) || scanned.Count > 256) continue;
+            if (map is MineShaft || !scanned.Add(map.NameOrUniqueName) || scanned.Count > 256) continue;
             foreach (var w in map.warps) Resolve(w.TargetName);
             foreach (var entry in map.doors.Pairs)
                 if (TravelDoor.TryParse(map.doesTileHaveProperty(entry.Key.X,entry.Key.Y,"Action","Buildings"),out var d)) Resolve(d.Map);
             void Resolve(string name)
             {
-                if (Maps.ContainsKey(name)) return;
+                if (Maps.ContainsKey(name) || name.StartsWith("UndergroundMine",StringComparison.Ordinal)) return;
                 var target = Game1.getLocationFromName(name);
                 if (target is null || target is MineShaft || target.IsTemporary) return;
                 _ = target.Map;
@@ -49,8 +54,41 @@ internal sealed class MissionTravel
                 if (Maps.ContainsKey(target.NameOrUniqueName)) pending.Enqueue(target);
             }
         }
+        if (Maps.TryGetValue("Mine",out var lobby))
+        {
+            var layer = lobby.Map.GetLayer("Buildings");
+            Tile? stairs = null, lift = null;
+            for (int y=0;y<layer.LayerHeight;y++)
+                for (int x=0;x<layer.LayerWidth;x++)
+                    switch (lobby.doesTileHaveProperty(x,y,"Action","Buildings"))
+                    {
+                        case "Mine": case "Mine 1": stairs = new Tile(x,y); break;
+                        case "MineElevator": lift = new Tile(x,y); break;
+                    }
+            foreach (var floor in MineShaft.activeMines.Where(Supported))
+            {
+                Add(floor);
+                var id = ModEntry.MapId(floor);
+                var baseTile = floor.tileBeneathLadder;
+                var foot = new Tile((int)baseTile.X,(int)baseTile.Y);
+                if (foot.Y > 0 && floor.getTileIndexAt(foot.X,foot.Y-1,"Buildings","mine") == 115)
+                {
+                    edges.Add(new Passage(id,new Tile(foot.X,foot.Y-1),"Mine",new Tile(23,8)));
+                    if (stairs is Tile down && floor.mineLevel == 1) edges.Add(new Passage("Mine",down,id,foot));
+                }
+                var elevator = floor.tileBeneathElevator;
+                if (lift is Tile panel && NavigationSurface.ElevatorServes(floor.mineLevel,MineShaft.lowestLevelReached) &&
+                    elevator.Y > 0 && floor.getTileIndexAt((int)elevator.X,(int)elevator.Y-1,"Buildings","mine") == 112)
+                {
+                    var landing = new Tile((int)elevator.X,(int)elevator.Y);
+                    edges.Add(new Passage("Mine",panel,id,landing));
+                    edges.Add(new Passage(id,new Tile(landing.X,landing.Y-1),"Mine",new Tile(17,4)));
+                }
+            }
+        }
         foreach (var map in Maps.Values)
         {
+            if (map is MineShaft) continue;
             foreach (var w in map.warps)
             {
                 if (w.npcOnly.Value || !Maps.TryGetValue(w.TargetName, out var target)) continue;
@@ -88,11 +126,12 @@ internal sealed class MissionTravel
 
     private void Add(GameLocation? map)
     {
-        if (Supported(map)) Maps[map!.NameOrUniqueName] = map;
+        if (Supported(map)) Maps[ModEntry.MapId(map!)] = map!;
     }
 
     public string? Access(Passage edge, Farmer owner)
     {
+        if (!Supported(Maps.GetValueOrDefault(edge.From)) || !Supported(Maps.GetValueOrDefault(edge.To))) return "mineWait";
         if (!doors.TryGetValue(edge,out var d)) return null;
         var map = Maps[edge.From];
         bool key = owner.HasTownKey && map.InValleyContext() && (map is not BeachNightMarket || d.Map == "FishShop");

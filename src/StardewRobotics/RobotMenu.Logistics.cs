@@ -38,7 +38,7 @@ internal sealed partial class RobotMenu
         if (MissionTravel.Supported(map))
             foreach (var pair in map.Objects.Pairs)
                 if (pair.Value is Chest c && ChestLogistics.Supported(c) && !choices.Any(v=>ReferenceEquals(v.Chest,c)))
-                    choices.Add((new ChestDestination(Guid.NewGuid(),owner,map.NameOrUniqueName,(int)pair.Key.X,(int)pair.Key.Y,c.DisplayName),c));
+                    choices.Add((new ChestDestination(Guid.NewGuid(),owner,ModEntry.MapId(map),(int)pair.Key.X,(int)pair.Key.Y,c.DisplayName),c));
         choice = 0;
         LoadStock();
     }
@@ -54,13 +54,13 @@ internal sealed partial class RobotMenu
 
     private bool SaveChestName(string input)
     {
-        if (!RobotSave.IsValidName(input) || destination is not { } d)
+        if (destination is not { } d || !RobotSave.IsValidName(d.ResolveName(input)))
         { Game1.showRedMessage(text("ui.invalid")); return false; }
-        var named = d with { Name = input.Trim() };
+        var named = d with { Name = d.ResolveName(input) };
         if (Registered) chests[chests.FindIndex(v=>v.Id == d.Id)] = named;
         else
         {
-            var map = Game1.getLocationFromName(d.Map);
+            var map = MissionTravel.Resident(d.Map);
             if (map?.Objects.TryGetValue(new Vector2(d.X,d.Y),out var obj) != true || obj is not Chest c ||
                 !ReferenceEquals(c,choices[choice].Chest)) return false;
             c.modData[ChestLogistics.Key] = d.Id.ToString();
@@ -107,7 +107,20 @@ internal sealed partial class RobotMenu
         {
             string label = destination is { } d ? $"{d.Name} · {d.Map} ({d.X}, {d.Y})" : text("log.none");
             if (Registered && ChestLogistics.Resolve(destination!) == null) label += " · "+text("mission.chestMissing");
-            Label(b,label,Box(32,143,768,54),true);
+            Chest? preview = null;
+            if (destination is { } entry)
+            {
+                if (Registered) preview = ChestLogistics.Resolve(entry);
+                else if (MissionTravel.Resident(entry.Map)?.Objects.TryGetValue(new Vector2(entry.X,entry.Y), out var obj) == true
+                    && ReferenceEquals(obj, choices[choice].Chest)) preview = obj as Chest;
+            }
+            if (preview is not null)
+            {
+                var tint = preview.playerChoiceColor.Value;
+                preview.drawInMenu(b, Box(32,143,58,54).Center.ToVector2()-new Vector2(32), scale*.76f, 1, 1,
+                    StackDrawType.Hide, tint == Color.Black ? Color.White : tint, false);
+            }
+            Label(b,label,Box(96,143,704,54),true);
             if (stock.Count>0)
             {
                 var item=stock[line];

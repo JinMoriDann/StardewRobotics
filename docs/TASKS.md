@@ -167,3 +167,45 @@ Criação inicial implementada. Compilação Release concluída e verificações
 Verificar compilação com referências Android, pacotes separados e regressões do domínio.
 
 Pacotes separados compilados. Validação em dispositivo Android permanece aberta.
+
+## 0.12.2 — Entrada e baús
+Validar foco e teclado em cadastro e renomeação, nome automático, aparência atual do baú, seleção da barra após fechar painel e regressões Desktop. Usar entrada e desenho nativos sem alterar estados do jogador. Compras, depósito e retirada confirmados pelo usuário em Android na versão anterior. Demais testes manuais continuam pendentes.
+0.12.2 implementada localmente; regressões, pacotes e instalação isolada verificados. Validação visual e de entrada em jogo pendente.
+
+0.13.0 — Implementar descoberta, contratação, entrega, bancada e proteção do debug.
+
+Implementados galpão, restauração, interior, resgate, fabricação, persistência e configuração de debug. Pacotes Release gerados e instalação isolada atualizada com backup.
+
+### 0.13.0 — Posicionamento da oficina
+
+Verificar seleção, diagnóstico de rejeições, repetição segura e instalação isolada.
+
+Implementados posicionamento 2×2, busca próxima e comandos de diagnóstico sob EnableDebugTools. Validação manual pendente.
+
+### 0.13.0 — descoberta e restauração
+Validar descoberta persistente pela fachada, opção no balcão da Robin mesmo sem recursos, pagamento único, entrada nativa no dia seguinte e resgate único após recarga. Preservar posição, saves e sistemas existentes.
+
+Implementados descoberta pela fachada, serviço no balcão da Robin, diagnóstico de desenvolvimento e revisão visual. Perfil Desktop isolado atualizado com backup.
+
+
+### Navegação adaptativa
+
+Implementar velocidade por visibilidade, reuso de passagem e retorno móvel. Validar pacotes e perfil isolado.
+
+
+Concluídos ajustes de velocidade, reuso de passagem e estabilização do mapa de retorno por 30 ticks antes de atravessar. Perfil isolado atualizado com backup e configuração conferida.
+
+
+### 0.13.0 — pontes e minas
+
+Verificar ponte aberta e bloqueada, acesso ao elevador e retorno interrompido.
+
+Verificações automatizadas, pacotes Desktop/Android e instalação isolada concluídos. Aceite em dispositivo pendente.
+
+
+### Mission routes across owner warps
+
+- Validate owner-first, robot-first, same-tick and consecutive crossings during outbound and return. Validate stalled route recovery and legitimate access waits.
+
+- [x] Preservar estados de deslocamento por mapa durante a transição do jogador. Rodar regressões de domínio e portáteis.
+- [ ] Confirmar o cenário de travessia em jogo.

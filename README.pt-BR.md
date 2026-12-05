@@ -1,69 +1,39 @@
-<div align="center">
-
 # Stardew Robotics
 
-<img src="src/StardewRobotics/assets/farmbot-mk1.png" width="96" alt="FarmBot MK1 — sprite original do robô do mod">
+*Build. Customize. Automate.*
 
-**Build. Customize. Automate.**
+![FarmBot MK1](src/StardewRobotics/assets/farmbot-mk1.png)
 
-![Versão](https://img.shields.io/badge/version-0.12.0-blue)
-![Alpha experimental](https://img.shields.io/badge/status-experimental_alpha-orange)
-[![Licença MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[English](README.md) · [Downloads e notas de versão](https://github.com/JinMoriDann/StardewRobotics/releases)
 
-[![Baixar Stardew Robotics](https://img.shields.io/badge/Baixar-StardewRobotics.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/JinMoriDann/StardewRobotics/releases/latest/download/StardewRobotics.zip)
+Os companheiros FarmBot MK1 acompanham você por Stardew Valley, carregam seus próprios itens e executam tarefas enquanto você cuida da fazenda.
 
-[English](README.md) · [Notas da versão](https://github.com/JinMoriDann/StardewRobotics/releases/tag/v0.12.0) · [Relatar problema](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
+## Instalar a versão 0.13.0 alpha
 
-</div>
+| Plataforma | Pacote | Requisitos |
+| --- | --- | --- |
+| Desktop | `StardewRobotics-Desktop.zip` | Stardew Valley 1.6.15 e [SMAPI](https://smapi.io/) 4.5.2 ou superior |
+| Android (experimental) | `StardewRobotics-Android.zip` | Stardew Valley 1.6.15 e API 4.3.2 ou superior do [SMAPI Android da NRTnarathip](https://github.com/NRTnarathip/SMAPI-Android-1.6/releases) |
 
-Leve uma companhia robótica para a fazenda. Seu **FarmBot MK1** acompanha você, carrega uma segunda mochila, leva mercadorias selecionadas à caixa de remessas e entrega presentes aos aldeões.
+Faça backup do save e instale um pacote por dispositivo. Extraia o ZIP na pasta `Mods` do SMAPI e confira se existe `Mods/StardewRobotics/manifest.json`. Abra pelo SMAPI e carregue um save de um jogador. Ao atualizar, guarde uma cópia do `config.json`. No Android, confira a versão do SMAPI no log. Android Consolizer e Virtual Keyboard têm numeração própria.
 
-**0.12.0 é uma alpha experimental para um jogador.** Faça backup do save. Ao carregar uma fazenda sem robôs, um MK1 aparece automaticamente do lado de fora.
+## Restaurar o barracão de montagem
 
-## Requisitos
+1. Procure o galpão abandonado perto da casa da fazenda e interaja com ele para descobri-lo.
+2. Vá à carpintaria da Robin e selecione o conserto da oficina. Leve **500g, 50 madeiras e 25 pedras**.
+3. Volte no dia seguinte e entre no galpão restaurado. Interaja com o FarmBot MK1 desativado para ativá-lo de graça.
+4. Use a bancada para montar outros robôs. Cada um custa **20 madeiras, 10 pedras, 2 barras de cobre e 5 carvões**.
 
-| Requisito | Ambiente de referência |
-| --- | --- |
-| Stardew Valley | PC, versão 1.6.15 |
-| SMAPI | 4.5.2 ou superior; [instalar SMAPI](https://smapi.io/) |
-| Modo de jogo | Singleplayer; multiplayer sem validação |
-| Outros mods | Nenhuma dependência adicional de mod |
+![Galpão abandonado](src/StardewRobotics/assets/workshop-abandoned.png) ![Oficina restaurada](src/StardewRobotics/assets/workshop.png)
 
-As evidências locais usam Windows. Linux, macOS e outras versões do jogo/SMAPI continuam sem validação. Jogadores não precisam compilar nem baixar o código-fonte.
+## Usar o robô
 
-## Instale em quatro passos
+Clique com o botão direito em um robô próximo, fique de frente para ele e pressione **A** no controle ou toque nele no Android. O painel tem três abas.
 
-1. Instale o [SMAPI](https://smapi.io/): extraia o download, execute o instalador do seu sistema e siga as instruções.
-2. Baixe **StardewRobotics.zip** pelo botão verde acima ou em **Assets**, na página da versão. Os downloads separados **Source code** do GitHub são para desenvolvimento.
-3. Extraia o ZIP na pasta **Mods** do jogo. O resultado deve ser `Mods/StardewRobotics/manifest.json`, ao lado de `StardewRobotics.dll`. Evite uma pasta extra dentro de outra.
-4. Inicie pelo **SMAPI** e abra seu save com backup.
+- **Inventário** tem 36 espaços por robô. Transfira pilhas inteiras ou unidades. No Android, selecione Pilha ou Unidade primeiro.
+- **Missões** permite despachar produtos para venda, entregar presentes, depositar ou retirar itens de baús cadastrados e comprar em lojas compatíveis.
+- **Configurações** permite renomear o robô, alternar entre Seguir e Aguardar, equipar chapéus e habilitar a coleta automática. A coleta consome **5 carvões por robô por dia** e é suspensa durante missões.
 
-Para atualizar, feche o jogo e substitua os arquivos do mod. Guarde uma cópia dos saves e de qualquer `config.json` personalizado. Antes de desinstalar, retire os itens e chapéus dos robôs e faça backup do save.
+## Validação
 
-## Conheça seu FarmBot
-
-Na área externa da fazenda, pressione **F8** ou digite `robot_spawn Lata` no console SMAPI. Clique com o botão direito nos pés do robô ou fique de frente para ele e pressione **A** no controle. Troque as abas com **LB/RB**, **Tab** ou pelos títulos. Navegue com direcional, analógico ou setas; **B/Esc** volta.
-
-| Aba | O que fazer |
-| --- | --- |
-| Inventário | Carregue 36 pilhas por robô. A, Enter ou clique esquerdo transfere uma pilha; X, Espaço ou clique direito transfere uma unidade. |
-| Missões | Venda, presentes, depósito e retirada em baús ou compras. Compras bem-sucedidas custam 100g de serviço além dos produtos. |
-| Configurações | Ative a coleta opcional por 5 carvões ao dia. Renomeie, alterne Seguir/Esperar e equipe um chapéu nativo. Desmonte apenas um robô vazio, sem equipamento e sem missão ativa. |
-
-Os robôs desviam de obstáculos, atravessam transições suportadas entre mapas e cedem passagem após contato contínuo breve. Nome, equipamento e carga ficam associados ao save. Inclui inglês e português brasileiro.
-
-`robot_list` mostra IDs e locais; `robot_spawn_cancel` cancela uma criação em espera. `robot_remove` seguido do GUID completo seleciona um robô. Para trocar F8, altere `DebugSpawnKey` no `config.json` e reinicie o jogo.
-
-## Testado e pendente
-
-**Passaram 265 verificações locais completas e 163 portáteis.** Evidências anteriores no jogo cobrem acompanhamento, transições comuns, transferências, inventários separados, persistência após dormir e venda com retorno ao jogador em movimento. A abertura do painel pelo controle foi observada.
-
-Continuam pendentes: navegação completa com controle físico, aparência dos chapéus, efeitos de amizade e limites dos presentes nativos, inventário após reiniciar completamente o jogo e minas dinâmicas/rotas inacessíveis. As verificações automatizadas não substituem esses testes. Veja as [evidências](docs/TESTING.md) e as [notas 0.9.0](docs/RELEASE-0.9.0.md).
-
-## Explore o projeto
-
-[Roadmap público](docs/PUBLIC-ROADMAP.md) · [Histórico](docs/CHANGELOG.md) · [Compilar e contribuir](CONTRIBUTING.md) · [Estrutura para Nexus](docs/NEXUS.md) · [Segurança](SECURITY.md) · [Convivência](CODE_OF_CONDUCT.md)
-
-Criado por **Caio Pariz / JinMoriDann**. O cabeçalho usa o sprite real do mod. Ainda não foram publicadas capturas ou GIFs de gameplay; são bem-vindos [registros reais sem dados pessoais](docs/media/README.md).
-
-O material original do projeto usa a [licença MIT](LICENSE). Stardew Valley pertence a ConcernedApe e aos respectivos titulares. SMAPI e ModBuildConfig são projetos independentes; suas dependências e os arquivos do jogo não são distribuídos neste download.
+Esta é uma versão alpha. As travessias simultâneas, a navegação em pontes e minas e os controles no Android ainda têm testes manuais pendentes. Consulte o [registro de testes](docs/TESTING.md), as [notas do Android](docs/ANDROID.md), o [histórico de alterações](docs/CHANGELOG.md) e a [licença](LICENSE).

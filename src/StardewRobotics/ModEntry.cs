@@ -24,9 +24,8 @@ internal sealed partial class ModEntry : Mod
     private string? activeId;
     private bool placeImmediately;
     private Guid? removalPreview;
-    private readonly FarmFollowers followers = new();
+    private FarmFollowers followers = new();
     private readonly Dictionary<Tile, bool> walkability = new();
-    private bool starterPending;
     private readonly SpawnQueue pendingSpawn = new();
     private readonly PushContact pressure = new();
     private ModConfig config = null!;
@@ -35,16 +34,54 @@ internal sealed partial class ModEntry : Mod
     {
         RobotCollision.Install(ModManifest.UniqueID, BlocksPlayer);
         config = helper.ReadConfig<ModConfig>();
-        sprite = helper.ModContent.Load<Texture2D>("assets/farmbot-walk.png");
-        helper.ConsoleCommands.Add("robot_spawn", T("help.spawn"), Spawn);
-        helper.ConsoleCommands.Add("robot_spawn_cancel", T("help.cancel"), (_, _) =>
+#if ROBOTICS_ANDROID
+        if (config.TraceMobileInput)
         {
-            ExpirePending();
-            Monitor.Log(T(pendingSpawn.Cancel() ? "spawn.cancel.user" : "spawn.empty"), LogLevel.Info);
-        });
-        helper.ConsoleCommands.Add("robot_list", T("help.list"), ListRobots);
-        helper.ConsoleCommands.Add("robot_remove_nearest", T("help.nearest"), RemoveNearest);
-        helper.ConsoleCommands.Add("robot_remove", T("help.remove"), Remove);
+            helper.Events.Input.ButtonPressed += (_, e) => TraceInput("press", e.Button);
+            helper.Events.Input.ButtonReleased += (_, e) => TraceInput("release", e.Button);
+            helper.Events.Display.MenuChanged += (_, _) => TraceInput("menu", SButton.None);
+        }
+#endif
+        sprite = helper.ModContent.Load<Texture2D>("assets/farmbot-walk.png");
+        InitializeWorkshop();
+        if (config.EnableDebugTools)
+        {
+#if DEBUG || WORKSHOP_DEV
+            helper.ConsoleCommands.Add("robot_workshop_info", "Show workshop stage and tile.", (_,_) =>
+            {
+                if (!Ready) { Monitor.Log("Load a single-player farm.", LogLevel.Info); return; }
+                var b = Game1.getFarm().buildings.FirstOrDefault(b => b.buildingType.Value is Shed or Workshop);
+                Monitor.Log($"Workshop stage={session!.WorkshopStage}, location={(b == null ? "absent" : $"{b.tileX.Value},{b.tileY.Value}")}", LogLevel.Info);
+            });
+            helper.ConsoleCommands.Add("robot_workshop_retry", "Retry workshop placement on the farm.", (_,_) =>
+            {
+                if (Ready && Game1.currentLocation == Game1.getFarm()) EnsureWorkshop();
+                else Monitor.Log("Enter the farm to retry placement.", LogLevel.Info);
+            });
+            helper.ConsoleCommands.Add("robot_workshop_reset_discovery", "Reset discovery before hiring Robin.", (_,_) =>
+            {
+                if (!Ready || !session!.CanOfferRepair) return;
+                session.WorkshopStage = 0;
+                dirty = true;
+                WorkshopTrace("Workshop discovery reset.");
+            });
+            helper.ConsoleCommands.Add("robot_workshop_complete_repair", "Finish a paid repair.", (_,_) =>
+            {
+                if (!Ready || session!.WorkshopStage != 2) return;
+                session.WorkshopDueDay = Game1.Date.TotalDays;
+                EnsureWorkshop();
+            });
+#endif
+            helper.ConsoleCommands.Add("robot_spawn", T("help.spawn"), Spawn);
+            helper.ConsoleCommands.Add("robot_spawn_cancel", T("help.cancel"), (_, _) =>
+            {
+                ExpirePending();
+                Monitor.Log(T(pendingSpawn.Cancel() ? "spawn.cancel.user" : "spawn.empty"), LogLevel.Info);
+            });
+            helper.ConsoleCommands.Add("robot_list", T("help.list"), ListRobots);
+            helper.ConsoleCommands.Add("robot_remove_nearest", T("help.nearest"), RemoveNearest);
+            helper.ConsoleCommands.Add("robot_remove", T("help.remove"), Remove);
+        }
         helper.Events.GameLoop.SaveLoaded += Load;
         helper.Events.GameLoop.Saving += Save;
         helper.Events.GameLoop.UpdateTicked += OnTick;
@@ -104,7 +141,6 @@ internal sealed partial class ModEntry : Mod
             if (!data.IsValid())
                 throw new FormatException(T("error.schema"));
             session = data.Upgrade();
-            starterPending = session.Robots!.Count == 0;
             dirty = data.Schema != session.Schema;
             BeginMap(Game1.currentLocation, loading: true);
         }
@@ -131,7 +167,7 @@ internal sealed partial class ModEntry : Mod
 
     private bool Ready => Context.IsWorldReady && Context.IsMainPlayer && !Context.IsMultiplayer && session is not null;
     private static bool IsFarmExterior => Game1.currentLocation is Farm { NameOrUniqueName: "Farm" };
-    private static string MapId(GameLocation map) => map is StardewValley.Locations.MineShaft mine
+    internal static string MapId(GameLocation map) => map is StardewValley.Locations.MineShaft mine
         ? $"{map.NameOrUniqueName}#mine-{mine.mineLevel}" : map.NameOrUniqueName;
 
     private void BeginMap(GameLocation? map, bool loading = false)
@@ -139,14 +175,13 @@ internal sealed partial class ModEntry : Mod
         CloseRobotMenu();
         pressure.Clear();
         refreshTravel = true;
-        if (activeId is not null) remoteWalkers.Remove(activeId);
-        if (map is not null) remoteWalkers.Remove(MapId(map));
-        goals.Clear();
+        if (activeId is not null && session?.Robots is { } fleet)
+            mapWalkers.Leave(activeId, fleet);
         activeMap = map;
         activeId = map is null ? null : MapId(map);
         removalPreview = null;
         localFleet.Clear();
-        followers.Clear();
+        followers = activeId is null ? new() : mapWalkers.For(activeId);
         if (session?.Robots is not { } robots) return;
         var id = activeId;
         // A normal saved map retains its positions. Dynamic floors can be regenerated.
@@ -161,9 +196,17 @@ internal sealed partial class ModEntry : Mod
 
     private static bool CanWalk(GameLocation map, Tile tile)
     {
-        if (!map.isTileOnMap(tile.X,tile.Y) || map.isWaterTile(tile.X,tile.Y)) return false;
+        if (!map.isTileOnMap(tile.X,tile.Y)) return false;
+        var back = map.Map.GetLayer("Back")?.Tiles[tile.X,tile.Y];
+        var deck = map.Map.GetLayer("Buildings")?.Tiles[tile.X,tile.Y];
+        bool openDeck = deck != null && (deck.Properties.ContainsKey("Passable") ||
+            deck.TileIndexProperties.ContainsKey("Passable") || deck.TileIndexProperties.ContainsKey("Shadow"));
+        if (back == null || back.Properties.ContainsKey("TemporaryBarrier") ||
+            back.Properties.ContainsKey("Passable") || back.TileIndexProperties.ContainsKey("Passable") ||
+            !NavigationSurface.Allows(map.isWaterTile(tile.X,tile.Y), deck != null, openDeck)) return false;
         var point = new Vector2(tile.X,tile.Y);
-        return !map.IsTileBlockedBy(point, CollisionMask.All, CollisionMask.All, false)
+        return (!map.IsTileBlockedBy(point, CollisionMask.All, CollisionMask.All, false) ||
+            (deck?.Properties.ContainsKey("Passable") == true && !map.IsTileOccupiedBy(point, CollisionMask.All, CollisionMask.All, false)))
             && !map.warps.Any(w => w.X == tile.X && w.Y == tile.Y)
             && map.doesTileHaveProperty(tile.X,tile.Y,"TouchAction","Back") is null;
     }
@@ -230,16 +273,6 @@ internal sealed partial class ModEntry : Mod
 
     private void OnTick(object? sender, UpdateTickedEventArgs e)
     {
-        if (starterPending && Ready && e.IsMultipleOf(60))
-        {
-            var farm = Game1.getFarm();
-            var entry = farm.GetMainFarmHouseEntry();
-            bool onFarm = Game1.currentLocation == farm;
-            var anchor = onFarm ? Game1.player.TilePoint : entry;
-            if (session!.Robots!.Count > 0 || PlaceRobot(farm, FarmBot.Mk1, anchor.X, anchor.Y,
-                onFarm ? Game1.player.FacingDirection : 2, starter: true) is not null)
-                starterPending = false;
-        }
         if (!pendingSpawn.HasRequest) return;
         ExpirePending();
         if (!pendingSpawn.HasRequest) return;
@@ -302,11 +335,11 @@ internal sealed partial class ModEntry : Mod
             return;
         }
         var bot = PlaceRobot((Farm)Game1.currentLocation, name, Game1.player.TilePoint.X,
-            Game1.player.TilePoint.Y, Game1.player.FacingDirection, starter: false);
+            Game1.player.TilePoint.Y, Game1.player.FacingDirection);
         if (bot is null) Monitor.Log(T("error.full"), LogLevel.Info);
     }
 
-    private FarmBot? PlaceRobot(Farm farm, string name, int anchorX, int anchorY, int facing, bool starter)
+    private FarmBot? PlaceRobot(Farm farm, string name, int anchorX, int anchorY, int facing)
     {
         bool CanPlace(int x, int y)
         {
@@ -315,8 +348,7 @@ internal sealed partial class ModEntry : Mod
                 && farm.CanItemBePlacedHere(tile, false, CollisionMask.All, CollisionMask.None, ignorePassablesExactly: true)
                 && !farm.warps.Any(warp => warp.X == x && warp.Y == y);
         }
-        var bot = starter ? session!.SpawnStarter(anchorX, anchorY, facing, CanPlace)
-            : session!.Spawn(name, anchorX, anchorY, facing, CanPlace);
+        var bot = session!.Spawn(name, anchorX, anchorY, facing, CanPlace);
         if (bot is not null)
         {
             dirty = true;
@@ -463,9 +495,17 @@ internal sealed partial class ModEntry : Mod
     }
 
 #if ROBOTICS_MOBILE_DEBUG
-    private bool ShowMobileSpawn => config.ShowMobileSpawnButton && Ready && Context.IsMainPlayer && Context.IsPlayerFree && !Game1.eventUp;
+    private bool ShowMobileSpawn => config.EnableDebugTools && config.ShowMobileSpawnButton && Ready && Context.IsMainPlayer && Context.IsPlayerFree && !Game1.eventUp;
     private Rectangle MobileSpawnBounds => new(Game1.uiViewport.Width / 2 - 40, 8, 80, 48);
 #endif
+#if ROBOTICS_ANDROID
+    private void TraceInput(string phase, SButton button)
+    {
+        if (!Context.IsWorldReady) return;
+        Monitor.Log($"Mobile input {phase} {button}: slot={Game1.player.CurrentToolIndex}, menu={Game1.activeClickableMenu?.GetType().Name}, entry={Game1.textEntry?.GetType().Name}, focus={Game1.keyboardDispatcher?.Subscriber?.GetType().Name}", LogLevel.Debug);
+    }
+#endif
+
     private void Interact(object? sender, ButtonPressedEventArgs e)
     {
 #if ROBOTICS_MOBILE_DEBUG
@@ -476,7 +516,7 @@ internal sealed partial class ModEntry : Mod
             return;
         }
 #endif
-        if (e.Button == config.DebugSpawnKey && Context.IsWorldReady)
+        if (config.EnableDebugTools && e.Button == config.DebugSpawnKey && Context.IsWorldReady)
         {
             Helper.Input.Suppress(e.Button);
             Spawn("debug-key", Array.Empty<string>());
@@ -500,6 +540,7 @@ internal sealed partial class ModEntry : Mod
             : RobotControls.Ahead(new Tile(playerTile.X, playerTile.Y), Game1.player.FacingDirection);
         if (Math.Abs(tile.X - Game1.player.Tile.X) > 1 || Math.Abs(tile.Y - Game1.player.Tile.Y) > 1)
             return;
+        if (OfferRepair(tile)) { Helper.Input.Suppress(e.Button); return; }
         var bot = session!.Robots!.FirstOrDefault(b =>
         {
             if (!Visible(b)) return false;
@@ -508,8 +549,11 @@ internal sealed partial class ModEntry : Mod
         });
         if (bot is null)
             return;
-        Helper.Input.Suppress(e.Button);
         if (Game1.player.CursorSlotItem is not null) return;
+#if ROBOTICS_ANDROID
+        if (config.TraceMobileInput) TraceInput("robot intercept", e.Button);
+#endif
+        Helper.Input.Suppress(e.Button);
         Game1.activeClickableMenu = new RobotMenu(bot, RobotCargo.Open(bot), () =>
         {
             var at = Position(bot);

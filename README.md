@@ -1,69 +1,39 @@
-<div align="center">
-
 # Stardew Robotics
 
-<img src="src/StardewRobotics/assets/farmbot-mk1.png" width="96" alt="FarmBot MK1 — the mod's original robot sprite">
+*Build. Customize. Automate.*
 
-**Build. Customize. Automate.**
+![FarmBot MK1](src/StardewRobotics/assets/farmbot-mk1.png)
 
-![Version](https://img.shields.io/badge/version-0.12.0-blue)
-![Experimental alpha](https://img.shields.io/badge/status-experimental_alpha-orange)
-[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[Português brasileiro](README.pt-BR.md) · [Download and release notes](https://github.com/JinMoriDann/StardewRobotics/releases)
 
-[![Download Stardew Robotics](https://img.shields.io/badge/Download-StardewRobotics.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/JinMoriDann/StardewRobotics/releases/latest/download/StardewRobotics.zip)
+FarmBot MK1 companions follow you through Stardew Valley, carry their own inventory and run errands while you farm.
 
-[Português brasileiro](README.pt-BR.md) · [Release notes](https://github.com/JinMoriDann/StardewRobotics/releases/tag/v0.12.0) · [Report a bug](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
+## Install 0.13.0 alpha
 
-</div>
+| Platform | Package | Requirements |
+| --- | --- | --- |
+| Desktop | `StardewRobotics-Desktop.zip` | Stardew Valley 1.6.15 and [SMAPI](https://smapi.io/) 4.5.2 or newer |
+| Android (experimental) | `StardewRobotics-Android.zip` | Stardew Valley 1.6.15 and [NRTnarathip's SMAPI Android](https://github.com/NRTnarathip/SMAPI-Android-1.6/releases) API 4.3.2 or newer |
 
-Bring a little robotic companionship to farm life. Your **FarmBot MK1** follows you, carries a second backpack, takes selected goods to the shipping bin and delivers gifts to villagers.
+Back up your save and install one package per device. Extract the ZIP into your SMAPI `Mods` folder and check for `Mods/StardewRobotics/manifest.json`. Launch through SMAPI and load a single-player save. When upgrading, keep a copy of your existing `config.json`. On Android, check the SMAPI version in the log. Android Consolizer and Virtual Keyboard have separate version numbers.
 
-**0.12.0 is an experimental singleplayer alpha.** Back up your save. Load a farm with no robots to receive a starter MK1 outside the farmhouse.
+## Restore the robot workshop
 
-## Requirements
+1. Explore around the farmhouse and interact with the abandoned shed to discover it.
+2. Visit Robin at the Carpenter's Shop and select the workshop repair. Bring **500g, 50 wood and 25 stone**.
+3. Return the next day and enter the restored shed. Interact with the inactive FarmBot MK1 to activate it for free.
+4. Use the workbench to assemble more robots. Each one costs **20 wood, 10 stone, 2 copper bars and 5 coal**.
 
-| Requirement | Reference setup |
-| --- | --- |
-| Stardew Valley | PC, version 1.6.15 |
-| SMAPI | 4.5.2 or newer; [install SMAPI](https://smapi.io/) |
-| Play mode | Singleplayer; multiplayer is unvalidated |
-| Other mods | No additional mod dependency |
+![Abandoned shed](src/StardewRobotics/assets/workshop-abandoned.png) ![Restored workshop](src/StardewRobotics/assets/workshop.png)
 
-The local evidence uses Windows. Linux, macOS and other game/SMAPI versions remain unvalidated. Players do not need a compiler or the source code.
+## Using your robot
 
-## Install in four steps
+Right-click a nearby robot, face it and press **A** on a controller, or tap it on Android. The panel has three tabs.
 
-1. Install [SMAPI](https://smapi.io/): extract its download, run the installer for your system and follow its instructions.
-2. Download **StardewRobotics.zip** with the green button above, or from the release's **Assets**. GitHub's separate **Source code** downloads are for development.
-3. Extract the ZIP into the game's **Mods** folder. The result must be `Mods/StardewRobotics/manifest.json`, alongside `StardewRobotics.dll`. Avoid an extra nested folder.
-4. Start the game through **SMAPI** and load your backed-up save.
+- **Inventory** holds 36 slots per robot. Transfer whole stacks or individual items. On Android, select Stack or Single first.
+- **Missions** lets you ship goods, deliver gifts, deposit or withdraw items at registered chests, and shop at supported stores.
+- **Settings** lets you rename the robot, switch between following and waiting, equip hats and enable automatic collection. Collection costs **5 coal per robot per day** and pauses during missions.
 
-For updates, close the game and replace the mod's files. Keep a copy of your saves and any customized `config.json`. Before uninstalling, recover the items and hats from your robots and back up your save.
+## Validation
 
-## Meet your FarmBot
-
-Outside on the farm, press **F8** or enter `robot_spawn Lata` in the SMAPI console. Right-click the robot's feet or face it and press **A** on a controller. Switch tabs with **LB/RB**, **Tab** or the tab headings. Navigate with the D-pad, stick or arrow keys; **B/Esc** goes back.
-
-| Panel | What you can do |
-| --- | --- |
-| Inventory | Carry 36 stacks per robot. Transfer a stack with A, Enter or left click; one item with X, Space or right click. |
-| Missions | Ship goods, deliver gifts, deposit or fetch chest items, or shop. A successful shopping trip costs 100g plus the purchased items. |
-| Settings | Enable optional auto-collection for 5 coal per day. Rename, switch Follow/Wait and equip a native hat. Dismantle only an empty, unequipped robot with no active mission. |
-
-Robots avoid obstacles, cross supported map transitions and yield after brief sustained contact. Names, equipment and cargo are stored per save. English and Brazilian Portuguese are included.
-
-`robot_list` shows IDs and locations; `robot_spawn_cancel` cancels a queued spawn. `robot_remove` followed by the full GUID targets a robot. Change `DebugSpawnKey` in `config.json` to replace F8, then restart the game.
-
-## Tested and pending
-
-**265 full local checks and 163 portable checks passed.** Earlier gameplay evidence covers following, common map transitions, cargo transfers, separate inventories, persistence after sleeping and a shipping trip returning to a moving player. Opening the panel with a controller was observed.
-
-Still pending: a full physical-controller walkthrough, hat appearance, native gifting friendship effects and limits, inventory after a full game restart, and dynamic mines/inaccessible routes. Automated checks do not replace these playtests. See [test evidence](docs/TESTING.md) and [0.9.0 notes](docs/RELEASE-0.9.0.md).
-
-## Explore the project
-
-[Public roadmap](docs/PUBLIC-ROADMAP.md) · [Changelog](docs/CHANGELOG.md) · [Build and contribute](CONTRIBUTING.md) · [Nexus listing kit](docs/NEXUS.md) · [Security](SECURITY.md) · [Community guidelines](CODE_OF_CONDUCT.md)
-
-Created by **Caio Pariz / JinMoriDann**. The header uses the mod's real sprite. No gameplay screenshots or GIFs are published yet; [genuine, privacy-safe captures](docs/media/README.md) are welcome.
-
-Original project material is distributed under [MIT](LICENSE). Stardew Valley belongs to ConcernedApe and its respective rights holders. SMAPI and ModBuildConfig are independent projects; their dependencies and game files are not included in this download.
+This is an alpha. Simultaneous map crossings, bridge and mine navigation, and mobile input still need manual checks. See the [test record](docs/TESTING.md), [Android notes](docs/ANDROID.md), [changelog](docs/CHANGELOG.md) and [license](LICENSE).

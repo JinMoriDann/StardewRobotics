@@ -37,6 +37,7 @@ internal sealed partial class RobotMenu : IClickableMenu
     private int? priceTick;
     private string totals = "";
     private TextBox? draft;
+    private object? ownedTextEntry;
     private float scale;
     private bool pad;
     private bool showFocus;
@@ -174,8 +175,7 @@ internal sealed partial class RobotMenu : IClickableMenu
     {
         if (dialog == PanelDialog.None && tab > PanelTab.Settings) { Switch(PanelTab.Missions); return; }
         if (dialog == PanelDialog.None) { exitThisMenu(); return; }
-        if (draft is not null) draft.Selected = false;
-        draft = null;
+        ReleaseDraft();
         dialog = PanelDialog.None;
         Layout(origin);
     }
@@ -187,17 +187,35 @@ internal sealed partial class RobotMenu : IClickableMenu
         Layout(next is PanelDialog.Rename or PanelDialog.ChestName ? Field : Cancel);
         if (next is not (PanelDialog.Rename or PanelDialog.ChestName)) return;
         draft = new TextBox(Game1.content.Load<Texture2D>("LooseSprites\\textBox"),null,Game1.smallFont,Game1.textColor)
-            { Width = 510, limitWidth = false, textLimit = 24, Text = next == PanelDialog.ChestName ? destination?.Name ?? "" : bot.Name, Selected = true };
-        if (pad) Game1.showTextEntry(draft);
+            { Width = 510, limitWidth = false, textLimit = 24, Text = next == PanelDialog.ChestName ? destination?.Name ?? "" : bot.Name };
+        FocusDraft();
+    }
+
+    private void FocusDraft()
+    {
+        if (draft is null) return;
+        draft.Selected = true;
+#if !ROBOTICS_ANDROID
+        if (!pad) return;
+#endif
+        if (Game1.textEntry is not null) return;
+        Game1.showTextEntry(draft);
+        ownedTextEntry = Game1.textEntry;
+    }
+
+    private void ReleaseDraft()
+    {
+        if (ownedTextEntry is not null && ReferenceEquals(ownedTextEntry, Game1.textEntry))
+            Game1.closeTextEntry();
+        if (draft is not null && ReferenceEquals(Game1.keyboardDispatcher.Subscriber, draft))
+            draft.Selected = false;
+        ownedTextEntry = null;
+        draft = null;
     }
 
     protected override void cleanupBeforeExit()
     {
-        if (draft is not null)
-        {
-            if (Game1.textEntry is not null) Game1.closeTextEntry();
-            draft.Selected = false;
-        }
+        ReleaseDraft();
         base.cleanupBeforeExit();
     }
 
@@ -238,7 +256,7 @@ internal sealed partial class RobotMenu : IClickableMenu
         if (dialog != PanelDialog.None)
         {
             if (id == Cancel) { Back(); return; }
-            if (id == Field && draft is not null) { draft.Selected = true; if (pad) Game1.showTextEntry(draft); return; }
+            if (id == Field && draft is not null) { FocusDraft(); return; }
             if (id != Accept) return;
             switch (dialog)
             {

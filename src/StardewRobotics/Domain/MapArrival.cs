@@ -48,6 +48,7 @@ internal sealed class MapArrival
         foreach (var bot in robots)
         {
             if (!Waiting(bot.Id)) continue;
+            if (bot.Mission is not null) { Forget(bot.Id); continue; }
             var old = new Tile(bot.X, bot.Y);
             if (bot.Location == location && old != player && seen.Contains(old) && walkable(old) && !reserved(old))
             {

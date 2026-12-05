@@ -142,3 +142,30 @@ Ao carregar um save solo sem robôs, um MK1 aparece em terreno livre da fazenda.
 ## 0.12.1 — Android experimental
 
 Android experimental: abrir o painel tocando no robô adjacente, acessar missões, alternar unidade/pilha. Spawn de teste opcional. Desktop mantém SMAPI 4.5.2.
+
+## 0.12.2 — Entrada e baús
+Validar foco e teclado em cadastro e renomeação, nome automático, aparência atual do baú, seleção da barra após fechar painel e regressões Desktop. Usar entrada e desenho nativos sem alterar estados do jogador. Compras, depósito e retirada confirmados pelo usuário em Android na versão anterior. Demais testes manuais continuam pendentes.
+
+0.13.0 — Galpão encontrado na fazenda, restauração com Robin (500g, 50 madeiras, 25 pedras, um dia), resgate único e fabricação local (20 madeiras, 10 pedras, 2 barras de cobre, 5 carvões). Ações canceladas ou sem espaço preservam recursos. Sem criação automática.
+
+### 0.13.0 — Posicionamento da oficina
+
+Exterior 2×2, porta acessível, fundo da casa preferencial e alternativa próxima. Preservar terreno e interior.
+
+### 0.13.0 — descoberta e restauração
+Validar descoberta persistente pela fachada, opção no balcão da Robin mesmo sem recursos, pagamento único, entrada nativa no dia seguinte e resgate único após recarga. Preservar posição, saves e sistemas existentes.
+
+
+### Navegação adaptativa
+
+Missões e retorno usam velocidade base na câmera e em sua margem de aproximação, 2× fora dela e 3× em outro mapa. Cada passo continua limitado ao próximo tile reservado.
+
+
+### 0.13.0 — pontes e minas
+
+Pontes usam o piso e as barreiras atuais. Missões na mina regular usam apenas escadas de saída e entradas de andares residentes acessíveis. Sem geração de andares.
+
+
+### Mission routes across owner warps
+
+Active missions retain their route when the owner changes maps. Each robot passage validates the remaining route. A stalled walking route is retried separately from access waits.
