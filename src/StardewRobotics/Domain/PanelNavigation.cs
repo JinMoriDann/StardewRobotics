@@ -4,12 +4,12 @@ using System.Linq;
 
 namespace StardewRobotics.Domain;
 
-internal enum PanelTab { Inventory, Sale, Settings, Gifts }
-internal enum PanelDialog { None, Rename, Ship, Recall, Dismantle, Gift }
+internal enum PanelTab { Inventory, Missions, Settings, Sale, Gifts, Deposit, Withdraw, Shopping }
+internal enum PanelDialog { None, Rename, Ship, Recall, Dismantle, Gift, ChestName }
 
 internal sealed class PanelNavigation
 {
-    public const int TabStart = 100, All = 110, Clear = 111, Ship = 112, Rename = 120, Mode = 121, Dismantle = 122, HatSlot = 123,
+    public const int TabStart = 100, All = 110, Clear = 111, Ship = 112, Rename = 120, Mode = 121, Dismantle = 122, HatSlot = 123, Collect = 124,
         PreviousNpc = 140, NextNpc = 141, SendGift = 142, Field = 130, Accept = 131, Cancel = 132;
     public List<int[]> Rows { get; } = new();
 
@@ -17,15 +17,30 @@ internal sealed class PanelNavigation
     {
         if (dialog != PanelDialog.None)
         {
-            if (dialog == PanelDialog.Rename) Rows.Add(new[] { Field });
+            if (dialog is PanelDialog.Rename or PanelDialog.ChestName) Rows.Add(new[] { Field });
             Rows.Add(new[] { Accept,Cancel });
             return;
         }
-        Rows.Add(new[] {TabStart,TabStart+1,TabStart+2,TabStart+3});
+        Rows.Add(new[] {TabStart,TabStart+1,TabStart+2});
+        if (tab == PanelTab.Missions)
+        {
+            Rows.Add(new[]{150,151}); Rows.Add(new[]{152,153}); Rows.Add(new[]{166}); return;
+        }
+        if (tab == PanelTab.Shopping)
+        {
+            for (int id=167; id<=173; id+=2) Rows.Add(new[]{id,id+1});
+            return;
+        }
+        if (tab is PanelTab.Deposit or PanelTab.Withdraw)
+        {
+            Rows.Add(new[]{154,155}); Rows.Add(new[]{156,157,158}); Rows.Add(new[]{159,160});
+            Rows.Add(new[]{161,162,163}); Rows.Add(new[]{164,165}); return;
+        }
         if (tab == PanelTab.Settings)
         {
             Rows.Add(new[] {Rename,Mode});
             Rows.Add(new[] {Dismantle,HatSlot});
+            Rows.Add(new[] {Collect});
             for (int i=0; i<Math.Clamp(backpackSize,0,36); i+=12)
                 Rows.Add(Enumerable.Range(36+i,Math.Min(12,backpackSize-i)).ToArray());
             return;

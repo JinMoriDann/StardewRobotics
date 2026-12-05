@@ -65,6 +65,31 @@ internal static class CargoChecks
             item.modData["sample/tag"] = tag;
             return item;
         }
+        {
+            var chest = new Inventory { Item(7), Item(3,"B") };
+            var first = new Inventory { Item(998) };
+            var destination = new ChestDestination(Guid.NewGuid(),12,"Farm",8,4,"Wood");
+            var save = RobotSave.Empty();
+            save.Chests.Add(destination);
+            var key = RobotCargo.StackKey(chest[0]);
+            RobotMission Order() => new() { Logistics = new(destination.Id,true,new() { [key] = 9 }) };
+            var mission = Order();
+            RobotCargo.TransferOrder(mission,chest,first,1);
+            check(chest[0].Stack == 7, "outbound logistics cannot transfer");
+            mission.Phase = MissionPhase.Unloading;
+            RobotCargo.TransferOrder(mission,chest,first,1);
+            check(first[0].Stack == 999 && chest[0].Stack == 6, "logistics respects capacity");
+            var second = new Inventory();
+            var competing = Order();
+            competing.Phase = MissionPhase.Unloading;
+            RobotCargo.TransferOrder(competing,chest,second,36);
+            check(second.Single().Stack == 6 && chest[0] is null && chest[1].Stack == 3, "second robot revalidates remaining matching stock");
+            var reloadedOrder = JsonConvert.DeserializeObject<RobotMission>(JsonConvert.SerializeObject(competing))!;
+            chest[0] = Item(2);
+            RobotCargo.TransferOrder(reloadedOrder,chest,second,36);
+            check(chest[0].Stack == 2 && second.Single().Stack == 6 && reloadedOrder.Logistics!.Quantities[key] == 3, "reloaded completed order cannot replay");
+            check(JsonConvert.DeserializeObject<RobotSave>(JsonConvert.SerializeObject(save))!.Chests.Single() == destination, "named owner destination survives save");
+        }
         var wood = Item(10);
         pack.Add(wood);
         check(RobotCargo.Move(pack,0,storage,36,10) == 10 && ReferenceEquals(storage[0],wood) && pack[0] is null, "deposit keeps native item identity");
@@ -210,6 +235,8 @@ internal static class CargoChecks
         Game1.content = new LocalizedContentManager(new Microsoft.Xna.Framework.GameServiceContainer(),Path.Combine(gamePath,"Content"));
         Game1.objectData = DataLoader.Objects(Game1.content);
         Game1.NPCGiftTastes = DataLoader.NpcGiftTastes(Game1.content);
+        GiftChecks.Run(check);
+        CollectionChecks.Run(check);
         var leah = new NPC { Name = "Leah" };
         var salad = ItemRegistry.Create<SObject>("(O)196",1,2);
         check(leah.getGiftTasteForThisItem(salad)==0,"native social data classifies the quality-bearing test gift for Leah");

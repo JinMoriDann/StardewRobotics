@@ -6,19 +6,19 @@
 
 **Build. Customize. Automate.**
 
-![Versão](https://img.shields.io/badge/version-0.9.0-blue)
+![Versão](https://img.shields.io/badge/version-0.12.0-blue)
 ![Alpha experimental](https://img.shields.io/badge/status-experimental_alpha-orange)
 [![Licença MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[![Baixar Stardew Robotics](https://img.shields.io/badge/Baixar-StardewRobotics.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/JinMoriDann/StardewRobotics/releases/download/v0.9.0/StardewRobotics.zip)
+[![Baixar Stardew Robotics](https://img.shields.io/badge/Baixar-StardewRobotics.zip-2ea44f?style=for-the-badge&logo=github)](https://github.com/JinMoriDann/StardewRobotics/releases/latest/download/StardewRobotics.zip)
 
-[English](README.md) · [Notas da versão](https://github.com/JinMoriDann/StardewRobotics/releases/tag/v0.9.0) · [Relatar problema](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
+[English](README.md) · [Notas da versão](https://github.com/JinMoriDann/StardewRobotics/releases/tag/v0.12.0) · [Relatar problema](https://github.com/JinMoriDann/StardewRobotics/issues/new/choose)
 
 </div>
 
 Leve uma companhia robótica para a fazenda. Seu **FarmBot MK1** acompanha você, carrega uma segunda mochila, leva mercadorias selecionadas à caixa de remessas e entrega presentes aos aldeões.
 
-**A 0.9.0 é uma alpha experimental para singleplayer.** Faça backup dos saves antes de experimentar. Automação agrícola, oficina de robótica e progressão de fabricação são planos futuros; por enquanto, o robô é criado com uma tecla de debug ou comando no console.
+**0.12.0 é uma alpha experimental para um jogador.** Faça backup do save. Ao carregar uma fazenda sem robôs, um MK1 aparece automaticamente do lado de fora.
 
 ## Requisitos
 
@@ -47,9 +47,8 @@ Na área externa da fazenda, pressione **F8** ou digite `robot_spawn Lata` no co
 | Aba | O que fazer |
 | --- | --- |
 | Inventário | Carregue 36 pilhas por robô. A, Enter ou clique esquerdo transfere uma pilha; X, Espaço ou clique direito transfere uma unidade. |
-| Venda | Selecione pilhas, confira a estimativa e confirme. O robô deposita na caixa da fazenda e retorna. O pagamento ocorre durante a noite. |
-| Configurações | Renomeie, alterne Seguir/Esperar e equipe um chapéu nativo. Desmonte apenas um robô vazio, sem equipamento e sem missão ativa. |
-| Presentes | Escolha um aldeão conhecido e uma pilha da carga; confirme uma unidade. O robô procura o destinatário, entrega e retorna. É possível cancelar durante a viagem. |
+| Missões | Venda, presentes, depósito e retirada em baús ou compras. Compras bem-sucedidas custam 100g de serviço além dos produtos. |
+| Configurações | Ative a coleta opcional por 5 carvões ao dia. Renomeie, alterne Seguir/Esperar e equipe um chapéu nativo. Desmonte apenas um robô vazio, sem equipamento e sem missão ativa. |
 
 Os robôs desviam de obstáculos, atravessam transições suportadas entre mapas e cedem passagem após contato contínuo breve. Nome, equipamento e carga ficam associados ao save. Inclui inglês e português brasileiro.
 
@@ -57,7 +56,7 @@ Os robôs desviam de obstáculos, atravessam transições suportadas entre mapas
 
 ## Testado e pendente
 
-**Passaram 147 verificações locais completas e 93 portáteis.** Evidências anteriores no jogo cobrem acompanhamento, transições comuns, transferências, inventários separados, persistência após dormir e venda com retorno ao jogador em movimento. A abertura do painel pelo controle foi observada.
+**Passaram 265 verificações locais completas e 163 portáteis.** Evidências anteriores no jogo cobrem acompanhamento, transições comuns, transferências, inventários separados, persistência após dormir e venda com retorno ao jogador em movimento. A abertura do painel pelo controle foi observada.
 
 Continuam pendentes: navegação completa com controle físico, aparência dos chapéus, efeitos de amizade e limites dos presentes nativos, inventário após reiniciar completamente o jogo e minas dinâmicas/rotas inacessíveis. As verificações automatizadas não substituem esses testes. Veja as [evidências](docs/TESTING.md) e as [notas 0.9.0](docs/RELEASE-0.9.0.md).
 

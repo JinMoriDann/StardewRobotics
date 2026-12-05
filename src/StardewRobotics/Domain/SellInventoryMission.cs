@@ -5,11 +5,16 @@ namespace StardewRobotics.Domain;
 
 internal enum MissionPhase { Outbound, Unloading, Returning }
 
+internal sealed record ChestDestination(Guid Id, long Owner, string Map, int X, int Y, string Name);
+internal sealed record ChestOrder(Guid DestinationId, bool Withdraw, Dictionary<string,int> Quantities);
+
 internal class RobotMission
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public Guid Robot { get; init; }
-    public string Kind => Gift is null ? "SellInventory" : "GiftDelivery";
+    public ChestOrder? Logistics { get; init; }
+    public ShoppingOrder? Shopping { get; init; }
+    public string Kind => Shopping is not null ? "Shopping" : Logistics is not null ? (Logistics.Withdraw ? "Withdraw" : "Deposit") : Gift is null ? "SellInventory" : "GiftDelivery";
     public GiftDeliveryMission? Gift { get; init; }
     public string Destination { get; set; } = "Farm";
     public MissionPhase Phase { get; set; }

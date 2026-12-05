@@ -16,6 +16,7 @@ internal sealed partial class ModEntry : Mod
     private const string SaveKey = "farmbots";
     private RobotSave? session;
     private Texture2D sprite = null!;
+    private double animationTime;
     private bool dirty;
     private readonly MapArrival arrivals = new();
     private readonly List<FarmBot> localFleet = new();
@@ -25,6 +26,7 @@ internal sealed partial class ModEntry : Mod
     private Guid? removalPreview;
     private readonly FarmFollowers followers = new();
     private readonly Dictionary<Tile, bool> walkability = new();
+    private bool starterPending;
     private readonly SpawnQueue pendingSpawn = new();
     private readonly PushContact pressure = new();
     private ModConfig config = null!;
@@ -47,6 +49,8 @@ internal sealed partial class ModEntry : Mod
         helper.Events.GameLoop.Saving += Save;
         helper.Events.GameLoop.UpdateTicked += OnTick;
         helper.Events.GameLoop.UpdateTicked += FollowPlayer;
+        helper.Events.GameLoop.DayStarted += (_, _) => RenewCollectionFuel();
+        helper.Events.GameLoop.UpdateTicked += (_, e) => { if (e.IsMultipleOf(60)) RenewCollectionFuel(); };
         helper.Events.GameLoop.DayEnding += (_, _) => CancelPending();
         helper.Events.Player.Warped += (_, e) =>
         {
@@ -66,6 +70,7 @@ internal sealed partial class ModEntry : Mod
 
     private void Reset()
     {
+        animationTime = 0;
         CloseRobotMenu();
         pressure.Clear();
         ClearMissions();
@@ -91,6 +96,7 @@ internal sealed partial class ModEntry : Mod
             if (!data.IsValid())
                 throw new FormatException(T("error.schema"));
             session = data.Upgrade();
+            starterPending = session.Robots!.Count == 0;
             dirty = data.Schema != session.Schema;
             BeginMap(Game1.currentLocation, loading: true);
         }
@@ -216,6 +222,16 @@ internal sealed partial class ModEntry : Mod
 
     private void OnTick(object? sender, UpdateTickedEventArgs e)
     {
+        if (starterPending && Ready && e.IsMultipleOf(60))
+        {
+            var farm = Game1.getFarm();
+            var entry = farm.GetMainFarmHouseEntry();
+            bool onFarm = Game1.currentLocation == farm;
+            var anchor = onFarm ? Game1.player.TilePoint : entry;
+            if (session!.Robots!.Count > 0 || PlaceRobot(farm, FarmBot.Mk1, anchor.X, anchor.Y,
+                onFarm ? Game1.player.FacingDirection : 2, starter: true) is not null)
+                starterPending = false;
+        }
         if (!pendingSpawn.HasRequest) return;
         ExpirePending();
         if (!pendingSpawn.HasRequest) return;
@@ -231,6 +247,7 @@ internal sealed partial class ModEntry : Mod
     {
         if (!Ready || Game1.currentLocation?.Map is null || !Context.IsPlayerFree || Game1.paused || Game1.eventUp || !Game1.game1.IsActive
             || session!.Robots!.Count == 0) return;
+        animationTime += Math.Clamp(Game1.currentGameTime.ElapsedGameTime.TotalSeconds, 0, .1);
         var map = Game1.currentLocation;
         var id = MapId(map);
         if (!ReferenceEquals(map, activeMap) || activeId != id) BeginMap(map);
@@ -255,6 +272,7 @@ internal sealed partial class ModEntry : Mod
         localFleet.Clear();
         foreach (var bot in session.Robots)
             if (Visible(bot)) localFleet.Add(bot);
+        PlanCollection(map, center);
         double tilesPerSecond = Math.Clamp(player.getMovementSpeed() * 60d / Game1.tileSize, 2, 12);
         if (session.Robots.Any(b => b.Mission is not null))
         {
@@ -262,7 +280,7 @@ internal sealed partial class ModEntry : Mod
             return;
         }
         dirty |= followers.Update(localFleet, center,
-            Game1.currentGameTime.ElapsedGameTime.TotalSeconds, tilesPerSecond, Walkable);
+            Game1.currentGameTime.ElapsedGameTime.TotalSeconds, tilesPerSecond, Walkable, collectionGoals: collectionGoals);
     }
 
     private (double X, double Y) Position(FarmBot bot) =>
@@ -275,7 +293,13 @@ internal sealed partial class ModEntry : Mod
             Monitor.Log(T("spawn.block." + blocker), LogLevel.Info);
             return;
         }
-        var farm = (Farm)Game1.currentLocation;
+        var bot = PlaceRobot((Farm)Game1.currentLocation, name, Game1.player.TilePoint.X,
+            Game1.player.TilePoint.Y, Game1.player.FacingDirection, starter: false);
+        if (bot is null) Monitor.Log(T("error.full"), LogLevel.Info);
+    }
+
+    private FarmBot? PlaceRobot(Farm farm, string name, int anchorX, int anchorY, int facing, bool starter)
+    {
         bool CanPlace(int x, int y)
         {
             var tile = new Vector2(x, y);
@@ -283,11 +307,14 @@ internal sealed partial class ModEntry : Mod
                 && farm.CanItemBePlacedHere(tile, false, CollisionMask.All, CollisionMask.None, ignorePassablesExactly: true)
                 && !farm.warps.Any(warp => warp.X == x && warp.Y == y);
         }
-        var bot = session!.Spawn(name, Game1.player.TilePoint.X, Game1.player.TilePoint.Y,
-            Game1.player.FacingDirection, CanPlace);
+        var bot = starter ? session!.SpawnStarter(anchorX, anchorY, facing, CanPlace)
+            : session!.Spawn(name, anchorX, anchorY, facing, CanPlace);
         if (bot is not null)
+        {
             dirty = true;
-        Monitor.Log(bot is null ? T("error.full") : T("spawned", new { bot.Name, bot.Id, bot.X, bot.Y }), LogLevel.Info);
+            Monitor.Log(T("spawned", new { bot.Name, bot.Id, bot.X, bot.Y }), LogLevel.Info);
+        }
+        return bot;
     }
 
     private void Remove(string command, string[] args)
@@ -362,25 +389,50 @@ internal sealed partial class ModEntry : Mod
             if (!Visible(bot)) continue;
             var position = Position(bot);
             var state = followers.Get(bot.Id);
-            int frame = state?.Next is null ? 0 : 1 + ((int)(state.Gait * 2) % 2);
+            var pose = RobotAnimation.Sample(state?.Gait ?? 0, state?.Next is not null,
+                animationTime, unchecked((uint)bot.Id.GetHashCode()));
+            bool gesturing = gestures.TryGetValue(bot.Id,out var gesture);
+            var transaction = gesturing ? RobotTransactionAnimation.Sample(animationTime-gesture.Start,gesture.Kind) : default;
+            if (transaction.Active) pose = new RobotPose(0,0,0,transaction.HeadY);
+            int frame = pose.Frame;
             var source = new Rectangle(frame * 16, (state?.Facing ?? 2) * 24, 16, 24);
             Vector2 foot = new(((float)position.X + .5f) * Game1.tileSize, ((float)position.Y + 1) * Game1.tileSize);
             if (!Utility.isOnScreen(foot, Game1.tileSize * 2))
                 continue;
             var screen = Game1.GlobalToLocal(Game1.viewport,foot);
             float depth = foot.Y / 10000f;
+            // Native shadow remains on the ground, independent of the upper body.
+            var shadow = Game1.shadowTexture;
+            e.SpriteBatch.Draw(shadow,screen-new Vector2(0,3),null,Color.White*.45f,0f,
+                new Vector2(shadow.Width/2f,shadow.Height/2f),
+                new Vector2(44f/shadow.Width,14f/shadow.Height),SpriteEffects.None,depth-.00001f);
             var hat = RobotHat.Get(Game1.player.team,bot.Id);
             int facing = state?.Facing ?? 2;
-            int trim = hat is null ? 0 : facing is 1 or 3 ? (frame == 1 ? 3 : 4) : 5;
-            source.Y += trim;
-            source.Height -= trim;
-            e.SpriteBatch.Draw(sprite,screen,source,Color.White,0f,new Vector2(8,24-trim),
+            int trim = hat is null ? 0 : facing is 1 or 3 ? 4 : 5;
+            // Split at the neck: idle curiosity moves the head, never the feet/hitbox.
+            // One overlapping neck row keeps a raised head connected to the torso.
+            var body = new Rectangle(source.X,source.Y+11,16,13);
+            var head = new Rectangle(0,source.Y+trim,16,12-trim);
+            var bodyScreen = screen + new Vector2(0,pose.BodyY*Game1.pixelZoom);
+            var headScreen = bodyScreen + new Vector2(pose.HeadX,pose.HeadY)*Game1.pixelZoom;
+            e.SpriteBatch.Draw(sprite,bodyScreen,body,Color.White,0f,new Vector2(8,13),
                 Game1.pixelZoom,SpriteEffects.None,depth);
+            e.SpriteBatch.Draw(sprite,headScreen,head,Color.White,0f,new Vector2(8,24-trim),
+                Game1.pixelZoom,SpriteEffects.None,depth);
+            if (transaction.Active)
+            {
+                // Present the transferred item toward the robot's facing direction.
+                var direction = facing == 1 ? new Vector2(1,0) : facing == 3 ? new Vector2(-1,0) :
+                    facing == 0 ? new Vector2(0,-1) : new Vector2(0,1);
+                var itemPosition = screen + direction*transaction.Reach - new Vector2(32,64+transaction.Lift);
+                gesture.Item.drawInMenu(e.SpriteBatch,itemPosition,.65f,transaction.Alpha,
+                    facing == 0 ? depth-.000002f : depth+.000002f,StackDrawType.Hide,Color.White,false);
+            }
             if (hat is not null)
             {
                 // Hat.draw uses a 20px canvas, origin (3,3), offset (10,10) and internal zoom 3.
                 float zoom = Game1.pixelZoom;
-                var crown = screen + new Vector2(facing == 1 ? -zoom : facing == 3 ? zoom : 0,(trim-24)*zoom);
+                var crown = headScreen + new Vector2(facing == 1 ? -zoom : facing == 3 ? zoom : 0,(trim-24)*zoom);
                 var hatPosition = crown - new Vector2(7*zoom+10,7*zoom+10);
                 hat.draw(e.SpriteBatch,hatPosition,zoom/3f,1f,depth+0.000001f,facing,false);
             }
@@ -446,7 +498,7 @@ internal sealed partial class ModEntry : Mod
             }
             bot.Waiting = !bot.Waiting;
             dirty = true;
-        }, () => dirty = true, selection => Dispatch(bot,selection), (npc,slot,sig) => DispatchGift(bot,npc,slot,sig), () => Remove("ui",new[] { bot.Id.ToString() }), key => T(key), ex => Monitor.Log(ex.ToString(), LogLevel.Error));
+        }, () => dirty = true, selection => Dispatch(bot,selection), (npc,slot,sig) => DispatchGift(bot,npc,slot,sig), () => Remove("ui",new[] { bot.Id.ToString() }), () => { bot.AutoCollect = !bot.AutoCollect; dirty = true; RenewCollectionFuel(); }, session!.Chests, order => { if (bot.Mission is null && MissionTravel.Supported(activeMap)) { bot.Mission = new RobotMission { Robot = bot.Id, Logistics = order }; StartTravel(bot); } }, purchase => { if (bot.Mission is null && MissionTravel.Supported(activeMap)) { bot.Mission = new RobotMission { Robot = bot.Id, Shopping = purchase }; StartTravel(bot); } }, key => T(key), ex => Monitor.Log(ex.ToString(), LogLevel.Error));
     }
 
     private static void CloseRobotMenu()

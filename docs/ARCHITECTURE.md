@@ -109,3 +109,34 @@ Inspeção do Stardew Valley 1.6.15: NPC.receiveGift aplica qualidade, aniversá
 O campo opcional Gift no registro de missão identifica a entrega e conserva dono, aldeão, slot, contagem de verificações e recibo. Vendas antigas sem Gift mantêm a interpretação original. O robô protege a pilha por assinatura e token, entrega uma cópia de uma unidade com qualidade e consome uma da origem após confirmação nativa. Para presentes ordinários o recibo é o contador diário; para Stardrop Tea é o histórico daquele item para o destinatário. O chá utiliza a exceção nativa dos contadores. A chamada social e o consumo são síncronos na thread do jogo. Se código externo lançar exceção durante a chamada, a missão retém a unidade e impede uma segunda tentativa; alterações parciais de terceiros não são reversíveis pelo mod.
 
 A busca usa a localização atual do NPC a cada dez ticks de simulação, com revalidação do mapa e distância cardinal de um tile. A ida tem teto de 1080 consultas e o ciclo inteiro, 2160. Ao exceder o limite de ida o robô retorna; se o próprio retorno continuar impossível até o teto total, ele aguarda no último mapa seguro. Festivais/mapas temporários, minas e portas condicionais continuam sujeitos às limitações da malha de navegação. A lista usa aldeões já conhecidos, socializáveis e aptos a receber presentes. Convites, pedidos românticos, objetos de missão e situações que poderiam acionar ciúmes dependem da interação pessoal. Uma entrega nativa pode animar brevemente o proprietário. A prévia omite gostos.
+
+
+## Correção 0.9.1 — navegação em interiores
+
+0.9.1: MissionTravel registra portas condicionais e avalia acesso em cada busca e travessia, sem executar ações que movam o jogador. Política pura de horários/amizade no domínio, contexto nativo no adaptador. Busca BFS filtra arestas inacessíveis e trechos localmente bloqueados. Portas internas usam abertura nativa apenas após autorização; nenhum subtipo de save novo. Cópia de trabalho derivada da exportação limpa 0.9.0, independente da oficina 0.10.0.
+
+
+## Personalidade das animacoes
+
+RobotAnimation no dominio calcula pose pura (quadro, deslocamento do corpo/cabeca) por distancia percorrida e relogio visual, com fase por GUID. O adaptador desenha corpo e cabeca separados na divisao existente do sprite; chapeus seguem o mesmo deslocamento. Coordenadas fisicas e profundidade continuam ancoradas nos pes. Nenhum asset novo nem campo persistido.
+
+## Revisao visual: sombra e transacoes
+Pose de transacao pura no dominio; estado visual transitorio no adaptador do mod. Usar textura de sombra e desenho de Item nativos, sem novos assets ou dependencias. Planejamento aguarda somente a duracao limitada do gesto; retorno existente continua depois.
+
+## Correcao 0.9.1: entrega sem interferencia no jogador
+Causa identificada no jogo 1.6: NPC.receiveGift anima o Farmer incondicionalmente, mesmo com showResponse=false; animateOnce substitui a animacao/callback corrente, incluindo finalizacao de ferramenta. GiftService aplicara somente os efeitos sociais usando onGiftGiven e changeFriendship nativos; nao restaurara flags nem snapshots do jogador. Calculo puro dos pontos no dominio; sem alteracao de save.
+
+
+## 0.10.0 — Coleta automatica e combustivel
+Campos opcionais retrocompativeis no FarmBot; politica diaria pura no dominio. Adaptador de debris no mod, transferencia transacional RobotCargo, metas temporarias no FarmFollowers. Claims locais por chunk, revalidacao na thread principal antes de retirar item. Excluir debris especiais/quest e itens atraidos pelo jogador. Cobranca adiada durante missoes para proteger carga reservada.
+
+
+## 0.11.0 — Logística de baús
+
+RobotSave mantém destinos. RobotMission usa MissionTravel; a transferência síncrona no host single-player revalida destino, conteúdo, capacidade e ocupação do baú antes de mover itens.
+
+## 0.12.0 — Compras autônomas
+
+Pedido e recibo persistem na missão. O adaptador consulta catálogo nativo e limita operações a mercadorias simples com preço monetário e sem ações especiais.
+
+O carregamento agenda a criação inicial pelo posicionamento existente na fazenda. Sem espaço, tenta novamente.

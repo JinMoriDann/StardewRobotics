@@ -113,3 +113,51 @@ Implementação, traduções, testes, build Release, ZIP e instalação isolada 
 ## Public alpha
 
 Public alpha preparation: audit both Git snapshots, run portable checks, verify ZIP, publish and read back protection and release metadata.
+
+
+## Correção 0.9.1 — navegação em interiores
+
+0.9.1: [x] portas e restrições; [x] alternativas/replanejamento/espera/retorno; [x] diagnósticos; [x] regressões e Release; [x] instalação isolada. Publicação proibida antes do aceite manual.
+
+Aceite manual da 0.9.1: pendente; nenhuma release publicada.
+
+
+## Personalidade das animacoes
+
+Plano: implementar poses e desenho; testar limites, cadencia, repouso e fases; executar regressao/Release; atualizar somente perfil isolado com backup. Aceite visual no jogo pendente.
+
+Concluido: poses por distancia, corpo/cabeca separados com sobreposicao no pescoco, chapeus alinhados, relogio pausado junto da simulacao, nove checks novos, regressao completa, Release e pacote separado. Perfil isolado atualizado com backup e config preservada. Aceite visual manual pendente.
+
+## Revisao visual: sombra e transacoes
+Em andamento: estabilizar caminhada, sombra e gestos de venda/presente; adicionar regressao, Release e atualizar instalacao isolada.
+
+Concluido: sombra nativa, passos sem saltos/cabeca estavel e gestos distintos de venda/presente apos sucesso. Release compilada; 174 verificacoes passaram; ZIP e instalacao isolada atualizados com backup. Validacao visual manual pendente.
+
+## Correcao 0.9.1: entrega sem interferencia no jogador
+Planejado: substituir receiveGift por transacao social isolada; testar ferramentas, caminhada, outro mapa, menu, repouso e animacao; verificar regras sociais e carga; compilar Release e instalar somente perfil isolado. Manter 0.9.1 e nao publicar.
+
+
+Concluido: transacao social sem receiveGift, sem forcar CanMove/UsingTool ou restaurar snapshots; 192 checks, Release e ZIP validados; somente Mods-Robotics-Test atualizado com backup. Branch principal preservada. Pendente: validacao manual Robin/foice e atividades simultaneas; nao publicar antes.
+
+
+## 0.10.0 — Coleta automatica e combustivel
+Planejado: campos/politica de combustivel; adaptador debris e arbitragem; navegacao local e prioridade; UI EN/PT; regressao combustivel/coleta/persistencia/capacidade/concorrencia; Release/ZIP/instalacao isolada. Nao publicar.
+
+Concluido 0.10.0: toggle individual, adaptador de itens soltos, caminhada fisica, arbitragem por chunk, combustivel diario persistido, interface EN/PT e regressao. 217 verificacoes aprovadas; Release sem avisos/erros. Validacao manual pendente; sem publicacao.
+
+
+## 0.11.0 — Logística de baús
+
+Implementar cadastro, central e transporte; verificar concorrência, retorno, pacote e instalação isolada.
+
+Implementados cadastro por proprietário, central em três abas e missões de depósito e retirada. Pacote validado e instalado no perfil isolado com backup.
+
+## 0.12.0 — Compras autônomas
+
+Integrar catálogo, navegação, transação parcial, interface bilíngue e entrega isolada.
+
+Implementados pedido, orcamento, recibo persistente e compra parcial no balcao. Pacote e instalacao isolada verificados. Validacao manual pendente.
+
+Validar criação inicial, terreno ocupado e recarga de save existente.
+
+Criação inicial implementada. Compilação Release concluída e verificações automatizadas aprovadas.

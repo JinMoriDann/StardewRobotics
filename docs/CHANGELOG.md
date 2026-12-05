@@ -1,5 +1,16 @@
 # Histórico de alterações
 
+## 0.11.0 — Central de Missões e logística de baús
+
+O painel reúne Inventário, Missões e Configurações. Cada proprietário pode nomear baús e enviar robôs para depositar ou retirar quantidades selecionadas. A transferência ocorre junto ao baú e respeita o estoque e o espaço disponíveis. O transporte é gratuito.
+
+
+## 0.9.1 - acesso a interiores em missoes de presentes
+
+Reconhece LockedDoorWarp e destinos ainda sem mapa carregado. Avalia acesso pelo proprietario (horarios, amizade, chaves e excecoes nativas), tenta passagens alternativas e recalcula o trajeto quando o destinatario muda de mapa. Portas internas usam abertura nativa autorizada. Impedimentos temporarios aguardam dentro do limite existente da missao; falhas preservam o presente e iniciam retorno. O retorno continua tentando sem abandonar o robo por tempo limite. Diagnosticos registram motivo e contexto de navegacao.
+
+Validacao: 161 checks, Release sem erros/avisos e ZIP validado na instalacao isolada. Validacao manual no jogo pendente; sem publicacao de release.
+
 ## 0.5.0 — transporte e gerenciamento
 
 Inventário nativo independente de 36 slots, menu de carga e mochila, transferências parciais, bloqueio de remoção com carga e modos seguir/aguardar persistidos. Saves anteriores migram ao carregar. A entrega inclui roteiro manual conjunto com os testes pendentes da F3.
@@ -62,3 +73,21 @@ Quarta aba com retrato nativo, seleção manual de destinatário e item, confirm
 ## Public alpha
 
 Public alpha packaging adds bilingual project pages, community templates, an open roadmap and a portable test entry point. Gameplay remains at 0.9.0.
+
+Melhoria visual local da 0.9.1: caminhada alterna apoio e passos com balanco de um pixel; em repouso, o robo levanta e movimenta a cabeca ocasionalmente, com fase individual. Chapeus acompanham a cabeca. Animacao pausa com a simulacao e nao modifica movimento, colisao, inventario, missoes ou formato dos saves. 170 checks aprovados; validacao visual manual pendente. Sem publicacao.
+
+### Revisao visual local 0.9.1
+Sombra nativa fixa, caminhada com passos mais sustentados, corpo e cabeca estaveis. Venda e presente exibem o item transferido e um aceno curto, com trajetorias distintas; o retorno retoma apos 1,2 s. Efeitos transitorios, sem alteracao de saves. 174 verificacoes passaram, Release compilada e instalacao isolada atualizada. Aparencia em jogo pendente; sem publicacao.
+
+### Correcao local 0.9.1: travamento na entrega autonoma
+Causa: receiveGift(showResponse:false) ainda substituia a animacao do proprietario e seu callback de finalizacao da ferramenta. GiftService agora aplica somente a transacao social (historico, cotas/data, estatisticas, amizade e notificacoes de pedidos especiais), sem animacao/som/dialogo presencial nem alteracao de movimento, ferramenta ou interface. Consumo unico, protecao da carga e retorno existentes preservados. 192 verificacoes aprovadas; Release e instalacao isolada atualizados com backup/config preservada. Validacao manual no jogo pendente; sem publicacao.
+
+## 0.10.0 — Coleta automatica e combustivel (validacao manual pendente)
+- Coleta opcional por robo, desligada por padrao: raio de 4 tiles, caminhada fisica, preservacao de itens e capacidade; acompanhamento prioritario, pausa em missoes/espera.
+- Custo de 5 carvoes do robo por dia; renovacao, recarga e dia pago persistidos sem cobranca repetida. Renovacao adiada em missao para preservar carga reservada.
+- Configuracoes EN/PT: ativacao, carvao, consumo, autonomia e estado; controle, mouse e teclado.
+- Mantidas correcoes 0.9.1 e respectivas pendencias manuais. 217 verificacoes aprovadas; Release sem erros/avisos. Sem publicacao.
+
+0.12.0 experimental: missao de compras com lista, precos nativos, orcamento e taxa unica de 100g quando ha aquisicao. Catalogo conservador em Pierre, JojaMart, Clint, Robin, Marnie e Willy.
+
+0.12.0: primeiro FarmBot automático ao carregar uma fazenda sem robôs.

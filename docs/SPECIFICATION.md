@@ -105,3 +105,36 @@ Quarta aba: escolher aldeão conhecido pelo nome/retrato, escolher uma pilha da 
 ## Public alpha
 
 Public alpha distribution requires a clean historical export, MIT terms for original code, bilingual installation guidance, a verified six-file ZIP and PR-only main.
+
+
+## Correção 0.9.1 — navegação em interiores
+
+Escopo 0.9.1: corrigir exclusivamente viagens autônomas de presentes. Reconhecer Warp e LockedDoorWarp, carregar destinos conhecidos pelas portas, aplicar regras nativas 1.6.15 do proprietário (horários, amizade, festivais, chave da cidade e exceções nativas), revalidar antes de cruzar, procurar alternativas e recalcular destino móvel. Aguardar bloqueios temporários, preservar presente em cancelamento e continuar retorno até reencontrar proprietário, sem teleporte fora de transições. Portas especiais desconhecidas permanecem bloqueadas. Critérios: entrada permitida; fechamento/amigo insuficiente negados; alternativa livre escolhida; alvo móvel replanejado; inventário íntegro; retorno e logs sem spam.
+
+
+## Personalidade das animacoes
+
+Escopo autorizado: mais personalidade na caminhada e em repouso, mantendo sprite e paleta atuais. Passos com poses de apoio, leve oscilacao vertical e movimentos ocasionais da cabeca; chapeu acompanha a cabeca. Animacao visual independente por robo, pausada junto da simulacao. Sem alterar colisao, velocidade, missoes, inventario ou saves.
+
+## Revisao visual: sombra e transacoes
+Sombra nativa fixa nos pes; caminhada sem saltos do corpo. Venda e presente ganham gesto curto e item visivel somente depois do sucesso. Pausa cosmetica de 1,2 s antes do retorno, sem repetir transacoes, alterar saves ou controles. Validar quatro direcoes, chapeus, pausa e falha sem animacao de sucesso.
+
+## Correcao 0.9.1: entrega sem interferencia no jogador
+Escopo: corrigir apenas a entrega autonoma 0.9.1. A transacao social deve manter gosto, qualidade, aniversario, conjuge, historico, cotas, estatisticas e eventos nativos, sem chamar a apresentacao presencial. Aceite: movimento, ferramenta, animacao/callback, mapa, interface e dialogo do proprietario permanecem intactos em seis cenarios; consumo unico e retorno existentes preservados.
+
+
+## 0.10.0 — Coleta automatica e combustivel
+Coleta opcional por robo (padrao desligado), raio Manhattan 4, deslocamento fisico no mapa do dono; seguir tem prioridade acima de 3 tiles. Suspender durante missao/espera. Combustivel: 5 carvoes do proprio inventario por dia, pagamento atomico e data persistida, sem recobranca em toggle/reload; renovar no novo dia, retomar apos abastecer. Preservar itens e arbitragem nativa do jogador. EN/PT e controle/mouse/teclado. Sem novas dependencias/publicacao. Preservar pendencias manuais 0.9.1.
+
+
+## 0.11.0 — Logística de baús
+
+Central com inventário, missões e configurações. Cadastro por proprietário, mapa, tile e identidade do baú. Depósito e retirada sem combustível, seleção por quantidade e transferência somente na chegada adjacente. Sobras ficam na origem.
+
+## 0.12.0 — Compras autônomas
+
+O jogador confirma produtos, quantidades e teto incluindo taxa única de 100g. Só há débito junto ao balcão, por itens entregues.
+
+Catalogo desta fase: sementes e uma selecao de mercadorias comuns com preco em ouro e estoque ilimitado. Ofertas finitas ficam fora porque sua baixa compartilhada nao foi validada fora da interface nativa. Receitas, servicos, trocas e efeitos especiais ficam fora. A disponibilidade por vendedor e balcao requer validacao manual nas seis lojas.
+
+Ao carregar um save solo sem robôs, um MK1 aparece em terreno livre da fazenda. Saves com robôs mantêm sua população.
