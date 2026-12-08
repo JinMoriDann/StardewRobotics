@@ -8,6 +8,10 @@
 
 FarmBot MK1 companions follow you through Stardew Valley, carry their own inventory and run errands while you farm.
 
+## Community Center beta
+
+Download the [Desktop ZIP](beta/StardewRobotics-Desktop.zip) or the [experimental Android ZIP](beta/StardewRobotics-Android.zip). Open the robot panel and choose **Missions → Community Center** after learning to read Junimo text. The host can donate from the robot inventory. Use one stack per requirement. Claim rewards and make the final donation of each room in person. In-game validation is pending.
+
 ## Install 0.13.0 alpha
 
 | Platform | Package | Requirements |

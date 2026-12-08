@@ -209,3 +209,16 @@ Verificações automatizadas, pacotes Desktop/Android e instalação isolada con
 
 - [x] Preservar estados de deslocamento por mapa durante a transição do jogador. Rodar regressões de domínio e portáteis.
 - [ ] Confirmar o cenário de travessia em jogo.
+
+
+### Colisão por robô
+
+Adicionar a opção na aba Configurações, traduzir EN/PT-BR, verificar persistência e regressões e preparar os dois pacotes com backup da instalação isolada.
+
+Implementação e traduções concluídas. Pacotes Release validados e perfil isolado atualizado com backup. Aceite em jogo pendente.
+
+## Beta do Centro Comunitário
+- [ ] Integrar seleção, reserva, navegação e entrega via dados nativos.
+
+- [x] Missão, persistência, tradução, testes automatizados e pacotes Release.
+- [ ] Validar a missão e a progressão nativa em jogo nas duas plataformas.

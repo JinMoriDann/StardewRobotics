@@ -16,13 +16,13 @@ internal sealed partial class RobotMenu : IClickableMenu
 {
     private readonly FarmBot bot;
     private readonly IList<Item> cargo;
-    private readonly Action toggle, renamed, dismantle, collect;
+    private readonly Action toggle, renamed, dismantle, collect, toggleCollision;
     private readonly Action<IReadOnlyDictionary<int,string>> dispatch;
     private readonly Func<string,string> text;
     private readonly Action<Exception> report;
     private readonly Dictionary<int,Item> selection = new();
     private Dictionary<int,string> confirmed = new();
-    private readonly int[] remembered = {0,150,Rename,0,0,154,154,167};
+    private readonly int[] remembered = {0,150,Rename,0,0,154,154,167,176};
     private readonly Action<NPC,int,string> sendGift;
     private NPC[] villagers = Array.Empty<NPC>();
     private int villagerIndex, giftSlot = -1;
@@ -47,9 +47,9 @@ internal sealed partial class RobotMenu : IClickableMenu
     public Guid RobotId => bot.Id;
 
     public RobotMenu(FarmBot bot,IList<Item> cargo,Action toggle,Action renamed,
-        Action<IReadOnlyDictionary<int,string>> dispatch,Action<NPC,int,string> sendGift,Action dismantle,Action collect,List<ChestDestination> chests,Action<ChestOrder> sendOrder,Action<ShoppingOrder> buy,Func<string,string> text,Action<Exception> report)
+        Action<IReadOnlyDictionary<int,string>> dispatch,Action<NPC,int,string> sendGift,Action dismantle,Action collect,Action toggleCollision,List<ChestDestination> chests,Action<ChestOrder> sendOrder,Action<ShoppingOrder> buy,Action<CommunityOrder,IReadOnlyDictionary<int,string>> donate,Func<string,string> text,Action<Exception> report)
     {
-        this.buy = buy; this.chests = chests; this.sendOrder = sendOrder;
+        this.buy = buy; this.donate = donate; this.chests = chests; this.sendOrder = sendOrder;
         this.bot = bot;
         this.cargo = cargo;
         this.toggle = toggle;
@@ -58,6 +58,7 @@ internal sealed partial class RobotMenu : IClickableMenu
         this.sendGift = sendGift;
         this.dismantle = dismantle;
         this.collect = collect;
+        this.toggleCollision = toggleCollision;
         this.text = text;
         this.report = report;
         pad = Game1.options.gamepadControls && !Game1.lastCursorMotionWasMouse;
@@ -70,7 +71,8 @@ internal sealed partial class RobotMenu : IClickableMenu
 
     private Rectangle Bounds(int id)
     {
-        if (id == 166) return Box(32,360,768,56);
+        if (id is 166 or 175) return Box(32+(id==175 ? 384 : 0),360,378,56);
+        if (id >= 176 && id <= 182) return Box(32+(id-176)%2*384,270+(id-176)/2*70,378,52);
         if (id >= 167 && id <= 174) return Box(32+(id-167)%2*384,270+(id-167)/2*70,378,52);
         if (id >= 150 && id <= 165) return LogisticsBounds(id);
         if (id < 72) return Box(32+id%12*64,(id < 36 ? 178 : 424)+(id%36/12)*64,64,64);
@@ -78,6 +80,7 @@ internal sealed partial class RobotMenu : IClickableMenu
         return id switch
         {
             All => Box(32,446,224,56), Clear => Box(268,446,225,56), Ship => Box(505,446,294,56),
+            Collision => Box(32,142,768,44),
             Collect => Box(32,345,366,52),
             Rename => Box(32,190,366,60), Mode => Box(420,190,380,60), Dismantle => Box(32,270,366,68), HatSlot => Box(420,270,380,68),
             PreviousNpc => Box(32,397,62,62), NextNpc => Box(490,397,62,62), SendGift => Box(32,534,765,58),
@@ -283,6 +286,7 @@ internal sealed partial class RobotMenu : IClickableMenu
             Back();
             return;
         }
+        if (id >= 175 && id <= 182) { CommunityAction(id); return; }
         if (id >= 166 && id <= 174) { ShoppingAction(id); return; }
         if (id >= 150 && id <= 165) { LogisticsAction(id); return; }
         if (id >= TabStart && id < TabStart+3) { Switch((PanelTab)(id-TabStart)); return; }
@@ -322,6 +326,7 @@ internal sealed partial class RobotMenu : IClickableMenu
                 Open(PanelDialog.Gift,id);
                 break;
             case Collect: collect(); break;
+            case Collision: toggleCollision(); break;
             case HatSlot: ChangeHat(-1); break;
             case Rename: Open(PanelDialog.Rename,id); break;
             case Mode: if (bot.Mission is null) toggle(); else Game1.showRedMessage(text("mission.active")); break;
@@ -469,6 +474,7 @@ internal sealed partial class RobotMenu : IClickableMenu
         TabStart => "panel.inventory", TabStart+1 => "log.missions", TabStart+2 => "panel.settings",
         TabStart+3 => "gift.tab", SendGift => bot.Mission is null ? "gift.send" : "mission.cancel",
         All => "panel.all", Clear => "panel.clear", Ship => bot.Mission is null ? "mission.sell" : "mission.cancel",
+        Collision => bot.PlayerCollision ? "collision.on" : "collision.off",
         Collect => bot.AutoCollect ? "collect.on" : "collect.off", Rename => "ui.edit", Mode => bot.Waiting ? "panel.follow" : "panel.wait", Dismantle => "panel.dismantle",
         Accept => "ui.confirm", _ => "ui.cancel"
     });
@@ -505,12 +511,12 @@ internal sealed partial class RobotMenu : IClickableMenu
             Button(b,Bounds(Accept),Caption(Accept));
             Button(b,Bounds(Cancel),Caption(Cancel));
         }
+        else if (tab == PanelTab.Community) DrawCommunity(b);
         else if (tab == PanelTab.Shopping) DrawShopping(b);
         else if (tab is PanelTab.Missions or PanelTab.Deposit or PanelTab.Withdraw) DrawLogistics(b);
         else if (tab == PanelTab.Settings)
         {
-            Label(b,State,Box(32,143,740,38));
-            foreach (int id in new[] {Rename,Mode,Dismantle,Collect}) Button(b,Bounds(id),id == Rename ? text("panel.name") : Caption(id));
+            foreach (int id in new[] {Collision,Rename,Mode,Dismantle,Collect}) Button(b,Bounds(id),id == Rename ? text("panel.name") : Caption(id));
             var slot = Bounds(HatSlot);
             var hat = At(HatSlot);
             drawTextureBox(b,slot.X,slot.Y,slot.Width,slot.Height,Color.White);

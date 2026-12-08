@@ -135,14 +135,38 @@ Check(!arrivals.Pending && fleet.Count==1 && lata.Location=="FarmHouse", "remote
 
 #if !PORTABLE_CHECKS
 CargoChecks.Run(Check);
+var order = new CommunityOrder(1, new() { new(0, 1, 0, 2, 5), new(0, 1, 1, 3, 1) });
+Check(CommunityOrder.HasQuantity(5, 5) && !CommunityOrder.HasQuantity(4, 5) &&
+    !CommunityOrder.HasQuantity(5, 0), "community: full positive quantity required");
+Check(CommunityOrder.CanSubmit(1, false) && CommunityOrder.CanSubmit(2, true) &&
+    !CommunityOrder.CanSubmit(1, true) && !CommunityOrder.CanSubmit(0, false),
+    "community: bundle quota and manual last room donation");
+order.Lines[0].Processed = true;
+order.Lines[0].Donated = 5;
+var reloadedOrder = JsonConvert.DeserializeObject<CommunityOrder>(JsonConvert.SerializeObject(order))!;
+Check(reloadedOrder.Next()?.Slot == 3 && reloadedOrder.Lines[0].Donated == 5,
+    "community: reload never selects settled donation again");
+reloadedOrder.Lines[1].Processed = true;
+Check(reloadedOrder.Next() == null, "community: invalidated line finishes without retry");
 #endif
 
 var contact = new PushContact();
-Check(Enumerable.Range(0, 30).All(i => contact.Blocks(first.Id, i * 17, i)), "continuous contact initially blocks");
-Check(!contact.Blocks(first.Id, 510, 30) && contact.Blocks(second.Id, 510, 30), "release only the pushed robot");
-Check(contact.Blocks(first.Id, 590, 34), "interrupted push starts again");
+Check(Enumerable.Range(0, 30).All(i => contact.Blocks(first, i * 17, i)), "continuous contact initially blocks");
+Check(!contact.Blocks(first, 510, 30) && contact.Blocks(second, 510, 30), "release only the pushed robot");
+Check(contact.Blocks(first, 590, 34), "interrupted push starts again");
 contact.Clear();
-Check(contact.Blocks(first.Id, 600, 35), "warp resets contact");
+Check(contact.Blocks(first, 600, 35), "warp resets contact");
+Check(new FarmBot().PlayerCollision && lata.PlayerCollision, "player collision defaults on for new robots and legacy saves");
+first.PlayerCollision = false;
+Check(!contact.Blocks(first, 601, 35) && contact.Blocks(second, 601, 35), "toggle allows immediate passage for only the selected robot");
+var collisionReload = JsonConvert.DeserializeObject<RobotSave>(JsonConvert.SerializeObject(a))!.Robots!;
+Check(!collisionReload.Single(bot => bot.Id == first.Id).PlayerCollision
+    && collisionReload.Single(bot => bot.Id == second.Id).PlayerCollision, "player collision round trips independently per robot");
+first.PlayerCollision = true;
+Check(contact.Blocks(first, 602, 35) && contact.Blocks(first, 618, 36), "reenabling starts a fresh push");
+var settingsNav = new PanelNavigation(PanelTab.Settings, PanelDialog.None, 24, false);
+Check(settingsNav.Neighbor(PanelNavigation.TabStart + (int)PanelTab.Settings, 2) == PanelNavigation.Collision
+    && settingsNav.Neighbor(PanelNavigation.Collision, 2) == PanelNavigation.Mode, "collision button is reachable from the settings tab");
 Check(Enumerable.Range(0,4).Select(i => RobotControls.Ahead(new Tile(0,0),i)).SequenceEqual(
     new[] {new Tile(0,-1),new Tile(1,0),new Tile(0,1),new Tile(-1,0)}), "action targets each facing direction");
 foreach (int count in new[] {48,60,72})

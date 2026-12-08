@@ -180,6 +180,18 @@ internal sealed partial class ModEntry
             { m.Return(); StartTravel(bot); Notice(bot,"chestMissing"); return; }
             to = destination.Map;
         }
+        var community = m.Community;
+        var donation = community?.Next();
+        var center = community != null && m.Phase != MissionPhase.Returning ? CommunityDonations.Center() : null;
+        if (community != null && m.Phase != MissionPhase.Returning)
+        {
+            if (donation == null || center == null || community.Owner != Game1.player.UniqueMultiplayerID)
+            {
+                RobotCargo.Release(m,RobotCargo.Open(bot));
+                m.Return(); StartTravel(bot); return;
+            }
+            to = MapId(center);
+        }
         var purchase = m.Shopping;
         var shop = purchase == null ? null : Array.Find(ShopCounter.All,s=>s.Id==purchase.Shop);
         if (purchase != null && m.Phase != MissionPhase.Returning)
@@ -244,6 +256,11 @@ internal sealed partial class ModEntry
             target = leg.Value.Exit;
         }
         else if (m.Phase == MissionPhase.Returning) target = player;
+        else if (donation != null && center != null)
+        {
+            if (CommunityDonations.Note(center,donation.Area) is not Tile note) { Block(bot,"blocked"); return; }
+            target = note;
+        }
         else if (shop != null)
         {
             if (shop.Counter(map) is not Tile counter) { Block(bot,"blocked"); return; }
@@ -323,6 +340,12 @@ internal sealed partial class ModEntry
                     $"{purchase.Names.GetValueOrDefault(p.Key,p.Key)} {purchase.Bought.GetValueOrDefault(p.Key)}/{p.Value}"));
                 Game1.addHUDMessage(new HUDMessage($"{T("shop.receipt")} {details} | {T("shop.spent")} {purchase.Spent}g"));
             }
+            if (community != null)
+                {
+                    Game1.addHUDMessage(new HUDMessage($"{T("community.receipt")} {community.Lines.Count(line=>line.Donated>0)}/{community.Lines.Count}"));
+                    foreach (var line in community.Lines.Where(line => line.Donated > 0))
+                        Game1.addHUDMessage(new HUDMessage($"{line.Name} x{line.Donated}"));
+                }
             bot.Mission = null;
             bot.Waiting = false;
             progress.Remove(bot.Id);
@@ -335,6 +358,12 @@ internal sealed partial class ModEntry
         {
             m.Phase = MissionPhase.Unloading;
             dirty = true;
+        }
+        else if (donation != null && center != null && ReferenceEquals(map,center))
+        {
+            if (!CommunityDonations.Settle(center,m,donation,RobotCargo.Open(bot))) { Block(bot,"doorWait"); return; }
+            m.Phase = MissionPhase.Outbound;
+            StartTravel(bot);
         }
         else if (purchase != null && shop != null)
         {

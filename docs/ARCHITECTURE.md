@@ -171,3 +171,11 @@ MissionTravel indexa instâncias residentes por identidade de andar e valida as 
 ### Mission routes across owner warps
 
 The same per-map walker handles autonomous movement with or without the owner present. Owner arrival clears only following state. Passage completion invalidates the consumed leg.
+
+
+### Colisão por robô
+
+FarmBot persiste a opção. RobotMenu usa o mesmo fluxo de ativação para mouse, teclado, controle e toque. PushContact consulta a opção durante o movimento do jogador. A navegação e a colisão com o cenário mantêm seus fluxos atuais.
+
+## Doações do Centro Comunitário
+O plano persistido segue o pipeline de missões e a reserva de carga. A integração com os conjuntos e seus campos de rede fica no projeto do mod.

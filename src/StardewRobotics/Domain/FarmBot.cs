@@ -13,6 +13,7 @@ internal sealed class FarmBot
     public RobotMission? Mission { get; set; }
     public bool Waiting { get; set; }
     public bool AutoCollect { get; set; }
+    public bool PlayerCollision { get; set; } = true;
     public int CollectionPaidDay { get; set; } = -1;
     public Guid Id { get; init; }
     public string Name { get; set; } = "";

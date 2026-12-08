@@ -17,7 +17,8 @@ internal class RobotMission
     public Guid Robot { get; init; }
     public ChestOrder? Logistics { get; init; }
     public ShoppingOrder? Shopping { get; init; }
-    public string Kind => Shopping is not null ? "Shopping" : Logistics is not null ? (Logistics.Withdraw ? "Withdraw" : "Deposit") : Gift is null ? "SellInventory" : "GiftDelivery";
+    public CommunityOrder? Community { get; init; }
+    public string Kind => Community is not null ? "Community" : Shopping is not null ? "Shopping" : Logistics is not null ? (Logistics.Withdraw ? "Withdraw" : "Deposit") : Gift is null ? "SellInventory" : "GiftDelivery";
     public GiftDeliveryMission? Gift { get; init; }
     public string Destination { get; set; } = "Farm";
     public MissionPhase Phase { get; set; }

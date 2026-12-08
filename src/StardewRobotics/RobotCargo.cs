@@ -82,6 +82,28 @@ internal static class RobotCargo
         return m;
     }
 
+    public static RobotMission ReserveCommunity(Guid robot,CommunityOrder order,IList<Item> cargo,IReadOnlyDictionary<int,string> selected)
+    {
+        var mission = new RobotMission { Robot = robot, Community = order, Shipment = new() };
+        Bind(mission,cargo,selected,item=>item is StardewValley.Object);
+        return mission;
+    }
+
+    public static bool ConsumeCommunity(RobotMission mission,IList<Item> cargo,CommunityLine line)
+    {
+        int slot = line.Slot;
+        if (slot < 0 || slot >= cargo.Count || cargo[slot] is not { } item) return false;
+        if (mission.Phase != MissionPhase.Unloading || line.Processed ||
+            !CommunityOrder.HasQuantity(item.Stack,line.Quantity) ||
+            mission.Shipment is null || !mission.Shipment.TryGetValue(slot,out var signature) ||
+            !item.modData.TryGetValue(Tag,out var token) || token != Token(mission,slot) || Signature(item)!=signature)
+            return false;
+        item.modData.Remove(Tag);
+        if (item.Stack == line.Quantity) cargo[slot] = null!;
+        else item.Stack -= line.Quantity;
+        return true;
+    }
+
     private static void Bind(RobotMission m,IList<Item> cargo,IReadOnlyDictionary<int,string> selected,Func<Item?,bool> eligible)
     {
         if (selected.Count == 0 || selected.Any(p => p.Key < 0 || p.Key >= cargo.Count ||

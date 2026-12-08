@@ -489,7 +489,7 @@ internal sealed partial class ModEntry : Mod
             var at = Position(bot);
             var feet = new Rectangle((int)Math.Round(at.X * 64) + 10, (int)Math.Round(at.Y * 64) + 36, 44, 24);
             if (!next.Intersects(feet) || current.Intersects(feet)) continue;
-            blocked |= pressure.Blocks(bot.Id, Environment.TickCount64, Game1.ticks);
+            blocked |= pressure.Blocks(bot, Environment.TickCount64, Game1.ticks);
         }
         return blocked;
     }
@@ -566,7 +566,17 @@ internal sealed partial class ModEntry : Mod
             }
             bot.Waiting = !bot.Waiting;
             dirty = true;
-        }, () => dirty = true, selection => Dispatch(bot,selection), (npc,slot,sig) => DispatchGift(bot,npc,slot,sig), () => Remove("ui",new[] { bot.Id.ToString() }), () => { bot.AutoCollect = !bot.AutoCollect; dirty = true; RenewCollectionFuel(); }, session!.Chests, order => { if (bot.Mission is null && MissionTravel.Supported(activeMap)) { bot.Mission = new RobotMission { Robot = bot.Id, Logistics = order }; StartTravel(bot); } }, purchase => { if (bot.Mission is null && MissionTravel.Supported(activeMap)) { bot.Mission = new RobotMission { Robot = bot.Id, Shopping = purchase }; StartTravel(bot); } }, key => T(key), ex => Monitor.Log(ex.ToString(), LogLevel.Error));
+        }, () => dirty = true, selection => Dispatch(bot,selection), (npc,slot,sig) => DispatchGift(bot,npc,slot,sig), () => Remove("ui",new[] { bot.Id.ToString() }), () => { bot.AutoCollect = !bot.AutoCollect; dirty = true; RenewCollectionFuel(); }, () =>
+        {
+            bot.PlayerCollision = !bot.PlayerCollision;
+            pressure.Forget(bot.Id);
+            dirty = true;
+        }, session!.Chests, order => { if (bot.Mission is null && MissionTravel.Supported(activeMap)) { bot.Mission = new RobotMission { Robot = bot.Id, Logistics = order }; StartTravel(bot); } }, purchase => { if (bot.Mission is null && MissionTravel.Supported(activeMap)) { bot.Mission = new RobotMission { Robot = bot.Id, Shopping = purchase }; StartTravel(bot); } }, (order,selection) =>
+        {
+            if (bot.Mission != null || !MissionTravel.Supported(activeMap) || CommunityDonations.Center() == null) return;
+            bot.Mission = RobotCargo.ReserveCommunity(bot.Id,order,RobotCargo.Open(bot),selection);
+            StartTravel(bot);
+        }, key => T(key), ex => Monitor.Log(ex.ToString(), LogLevel.Error));
     }
 
     private static void CloseRobotMenu()

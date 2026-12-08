@@ -282,9 +282,6 @@ Roteiro manual pendente:
 
 The full local suite passed 147 checks. The portable subset passed 93 using SDK 8 and its offline JSON assembly. NuGet restore via the public feed was unavailable locally. All six release entries matched the isolated install byte for byte. Hosted Actions and manual playtesting remain pending.
 
-## Publication verification — 2026-12-04
-
-Release build succeeded with two NU1900 warnings: the NuGet vulnerability feed was unavailable. The full local suite passed 147 checks; the portable suite passed 93 with an offline Newtonsoft.Json assembly from the licensed local installation. No dependency assembly is included in the public artifact. The six existing runtime payloads are unchanged and match the isolated installation; LICENSE.txt is included as the seventh archive entry. ZIP integrity, version 0.9.0 and matching translation keys were verified again. Manual cases above remain pending. Hosted CI results belong to GitHub Actions and are not inferred from local runs.
 
 ## Correção 0.9.1 — navegação em interiores
 
@@ -383,3 +380,15 @@ DomainChecks e PortableChecks passaram. Builds Release Desktop e Android conclu�
 **Observado:** DomainChecks e PortableChecks passaram, incluindo as seis combinações de ida/retorno e ordem de travessia. O teste de domínio verifica a retenção do estado por mapa, duas transições consecutivas e o desvio de um tile bloqueado. A execução nativa do warp e as esperas de acesso ainda requerem reprodução manual.
 
 Release Desktop sem avisos. Release Android com 289 avisos de plataforma (CA1416) e zero erros. Os dois ZIPs passaram pela verificação de CRC e conteúdo. O perfil isolado Desktop foi atualizado com backup e preservou a configuração existente.
+
+
+### Colisão por robô
+
+Cobrir padrão em saves antigos, configuração independente após recarga, passagem imediata, reinício do contato, insistência quando ativada e foco do botão. Validar os quatro métodos de entrada em jogo.
+
+Observado: 299 verificações automatizadas aprovadas. Desktop Release sem erros ou avisos. Android Release sem erros, com 289 avisos CA1416. ZIPs conferidos byte a byte; instalação isolada e backup verificados. Pendente em jogo: alternar com mouse, teclado, controle e toque Android; testar passagem, insistência e recarregar o save com dois robôs em estados diferentes.
+
+## Beta do Centro Comunitário
+Validar quantidades e qualidade, reservas concorrentes, recarga, recompensa manual, acesso físico e progressão nativa em Desktop e Android.
+
+Automatizado: quantidade integral, limite de alternativas, última contribuição manual e recarga de linha processada. Desktop Release e Android Release compilados; Android apresentou 289 avisos CA1416. ZIPs e perfil isolado conferidos byte a byte. Pendente em jogo: qualidade, conjuntos remisturados, concorrência com o jogador e outros robôs, acesso, recarga, recompensas, abertura de salas, eventos e métodos de entrada nos dois sistemas.

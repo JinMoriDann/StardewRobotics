@@ -8,6 +8,10 @@
 
 Os companheiros FarmBot MK1 acompanham você por Stardew Valley, carregam seus próprios itens e executam tarefas enquanto você cuida da fazenda.
 
+## Beta do Centro Comunitário
+
+Baixe o [ZIP Desktop](beta/StardewRobotics-Desktop.zip) ou o [ZIP Android experimental](beta/StardewRobotics-Android.zip). Após aprender a ler o idioma dos Junimos, abra **Missões → Centro Comunitário** no painel do robô. O anfitrião pode doar itens do inventário do robô com uma pilha por requisito. Retire as recompensas e faça pessoalmente a última doação de cada sala. A validação em jogo está pendente.
+
 ## Instalar a versão 0.13.0 alpha
 
 | Plataforma | Pacote | Requisitos |

@@ -128,6 +128,6 @@ internal sealed partial class RobotMenu
             }
         }
         foreach (int id in nav.Rows.SelectMany(r=>r).Where(id=>id>=150))
-            Button(b,Bounds(id),text(id==166 ? "shop.title" : id==165 && bot.Mission!=null ? "mission.cancel" : Labels[id-150]));
+            Button(b,Bounds(id),text(id==175 ? "community.title" : id==166 ? "shop.title" : id==165 && bot.Mission!=null ? "mission.cancel" : Labels[id-150]));
     }
 }

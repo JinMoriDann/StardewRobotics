@@ -111,3 +111,12 @@ A oficina usa base 2×2. A busca prioriza o fundo da casa real, verifica a rota 
 Missões e retorno adaptam a velocidade à câmera e reaproveitam passagens válidas. O retorno tolera pequenos deslocamentos do jogador e aguarda estabilização do mapa antes da travessia.
 
 0.13.0 local: travessia de pontes sobre água e rotas de missão pela escada de saída e elevadores desbloqueados em andares ativos das minas.
+
+### Colisão por robô
+
+0.13.0: opção individual Colisão com o jogador, ativada por padrão e persistida no save. Desativar libera passagem imediatamente. Ao ativar, a liberação por insistência volta a valer.
+
+## 0.13.0 — beta do Centro Comunitário
+
+- Missão de doações sem custo para o anfitrião. Seleção, reservas, navegação física e recibo.
+- Doações usam conjuntos do save. Última contribuição de cada sala e retirada das recompensas continuam manuais.

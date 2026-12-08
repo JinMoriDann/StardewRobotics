@@ -169,3 +169,11 @@ Pontes usam o piso e as barreiras atuais. Missões na mina regular usam apenas e
 ### Mission routes across owner warps
 
 Active missions retain their route when the owner changes maps. Each robot passage validates the remaining route. A stalled walking route is retried separately from access waits.
+
+
+### Colisão por robô
+
+Nas configurações individuais, Colisão com o jogador vem ativada em robôs novos e saves antigos. O botão alterna imediatamente a passagem física e persiste no próximo salvamento do jogo. Ligada, mantém a liberação após insistência.
+
+## Beta do Centro Comunitário
+Doações de itens por missão física, com reserva, critérios nativos de ingredientes e retorno. O jogador retira recompensas e conclui a última entrega de cada sala para disparar a sequência nativa.

@@ -4,12 +4,12 @@ using System.Linq;
 
 namespace StardewRobotics.Domain;
 
-internal enum PanelTab { Inventory, Missions, Settings, Sale, Gifts, Deposit, Withdraw, Shopping }
+internal enum PanelTab { Inventory, Missions, Settings, Sale, Gifts, Deposit, Withdraw, Shopping, Community }
 internal enum PanelDialog { None, Rename, Ship, Recall, Dismantle, Gift, ChestName }
 
 internal sealed class PanelNavigation
 {
-    public const int TabStart = 100, All = 110, Clear = 111, Ship = 112, Rename = 120, Mode = 121, Dismantle = 122, HatSlot = 123, Collect = 124,
+    public const int TabStart = 100, All = 110, Clear = 111, Ship = 112, Rename = 120, Mode = 121, Dismantle = 122, HatSlot = 123, Collect = 124, Collision = 125,
         PreviousNpc = 140, NextNpc = 141, SendGift = 142, Field = 130, Accept = 131, Cancel = 132;
     public List<int[]> Rows { get; } = new();
 
@@ -24,7 +24,11 @@ internal sealed class PanelNavigation
         Rows.Add(new[] {TabStart,TabStart+1,TabStart+2});
         if (tab == PanelTab.Missions)
         {
-            Rows.Add(new[]{150,151}); Rows.Add(new[]{152,153}); Rows.Add(new[]{166}); return;
+            Rows.Add(new[]{150,151}); Rows.Add(new[]{152,153}); Rows.Add(new[]{166,175}); return;
+        }
+        if (tab == PanelTab.Community)
+        {
+            Rows.Add(new[]{176,177}); Rows.Add(new[]{178,179}); Rows.Add(new[]{180,181}); Rows.Add(new[]{182}); return;
         }
         if (tab == PanelTab.Shopping)
         {
@@ -38,6 +42,7 @@ internal sealed class PanelNavigation
         }
         if (tab == PanelTab.Settings)
         {
+            Rows.Add(new[] {Collision});
             Rows.Add(new[] {Rename,Mode});
             Rows.Add(new[] {Dismantle,HatSlot});
             Rows.Add(new[] {Collect});
