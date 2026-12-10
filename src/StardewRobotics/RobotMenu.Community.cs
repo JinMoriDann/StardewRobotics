@@ -22,6 +22,7 @@ internal partial class RobotMenu
         if (id == 175)
         {
             requirements = CommunityDonations.Center() is { } center ? CommunityDonations.List(center).ToList() : new();
+            BuildBundleRows();
             donations.Clear();
             requirementIndex = 0;
             Switch(PanelTab.Community);
@@ -53,6 +54,8 @@ internal partial class RobotMenu
             if (lines.Count != donations.Count)
             {
                 requirements = current.Values.ToList();
+                BuildBundleRows();
+                Layout(181);
                 donations.Clear();
                 requirementIndex = 0;
                 return;
@@ -80,26 +83,29 @@ internal partial class RobotMenu
     private void DrawCommunity(SpriteBatch b)
     {
         if (requirements.Count == 0)
-            Label(b,text("community.unavailable"),Box(32,120,768,58),true);
-        else
+            Label(b,text("community.unavailable"),ScrollArea,true);
+        foreach (int row in VisibleScrollRows())
         {
-            var r = requirements[requirementIndex];
-            string room = CommunityCenter.getAreaDisplayNameFromNumber(r.Area);
-            Label(b,$"{room} / {r.Name} ({r.Done}/{r.Required})",Box(32,107,768,52),true);
-            var pack = RobotCargo.Open(bot);
-            bool selected = donations.TryGetValue((r.Id,r.Index),out var line);
-            int slot = selected ? line!.Slot : DonationSlot(r,pack);
-            var item = slot >= 0 && slot < pack.Count ? pack[slot] : null;
-            item ??= ItemRegistry.Create(JunimoNoteMenu.GetRepresentativeItemId(r.Ingredient));
-            var icon = Box(35,161,52,52);
-            item.drawInMenu(b,new Vector2(icon.X,icon.Y),icon.Width/64f,1f,0.9f,StackDrawType.Hide);
-            string state = r.Ingredient.completed ? "community.done" : r.Manual ? "community.manual" :
-                selected ? "community.selected" : slot >= 0 ? "community.eligible" : "community.missing";
-            Label(b,$"{item.DisplayName} ×{r.Ingredient.stack} | {text("community.quality")} {r.Ingredient.quality}",Box(100,155,700,45),true);
-            Label(b,$"{requirementIndex+1}/{requirements.Count} | {text(state)} | {text("community.selected")} {donations.Count}",Box(32,204,768,42),true);
+            var entry=bundleRows[row];
+            int id=ScrollStart+row*Columns;
+            var bounds=ScrollBounds(id);
+            if (entry.Heading is { } heading)
+            {
+                Surface(b,bounds,true);
+                Label(b,heading,bounds,true);
+                continue;
+            }
+            var r=requirements[entry.Requirement];
+            bool selected=donations.TryGetValue((r.Id,r.Index),out var line);
+            int slot=selected ? line!.Slot : DonationSlot(r,cargo);
+            var item=(slot>=0 && slot<cargo.Count ? cargo[slot] : null)
+                ?? PreviewIcon(JunimoNoteMenu.GetRepresentativeItemId(r.Ingredient));
+            string state=r.Ingredient.completed ? "community.done" : r.Manual ? "community.manual" :
+                selected ? "community.selected" : slot>=0 ? "community.eligible" : "community.missing";
+            ItemRow(b,bounds,item,$"×{r.Ingredient.stack} · {text("community.quality")} {r.Ingredient.quality} · {text(state)}",selected);
         }
-        string[] labels = { "log.prevItem","log.nextItem","community.toggle","community.all","community.clear",
-            bot.Mission == null ? "ui.confirm" : "mission.cancel","ui.cancel" };
-        for (int id=176;id<=182;id++) Button(b,Bounds(id),text(labels[id-176]));
+        Label(b,$"{text("community.selected")} {donations.Count}",Box(32,152,768,36));
+        string[] labels={"community.all","community.clear",bot.Mission==null ? "ui.confirm" : "mission.cancel","ui.cancel"};
+        for (int i=0;i<labels.Length;i++) Button(b,Bounds(179+i),text(labels[i]));
     }
 }

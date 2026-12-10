@@ -51,6 +51,8 @@ internal sealed class GiftDeliveryMission
     public bool Attempted { get; set; }
     public bool Delivered { get; set; }
 
+    public static bool WaitingForAccess(string? reason) => reason is "giftWait" or "doorWait";
+
     public static bool AtRecipient(string robotMap,Tile robot,string? npcMap,Tile npc) =>
         robotMap == npcMap && robot.Distance(npc) == 1;
 

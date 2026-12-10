@@ -222,3 +222,45 @@ Implementação e traduções concluídas. Pacotes Release validados e perfil is
 
 - [x] Missão, persistência, tradução, testes automatizados e pacotes Release.
 - [ ] Validar a missão e a progressão nativa em jogo nas duas plataformas.
+
+## Interface da beta
+
+- [ ] Verificar legibilidade e navegação do painel renovado em Desktop e Android.
+
+Implementado: apresentacao do painel e icones nativos. Builds e suites automatizadas executados; revisao visual em jogo pendente.
+
+
+### Native-event recovery
+
+- Reconcile follower arrivals after normal and skipped endings.
+- Verify mission exclusion from follower placement and preservation of robot state.
+
+
+- Implemented event pause, final-map reconciliation, and optional debug logs. Desktop isolated profile updated with a backup. Manual checks remain open on both platforms.
+
+
+### Quality update
+- [ ] Verify the native Community Center door, mission panel and platform builds.
+
+- Concluído: reconhecer WarpCommunityCenter, reorganizar o cabeçalho e as missões, adicionar seleção visual paginada e gerar os pacotes 0.13.0. Pendente: validação do trajeto completo no jogo e revisão visual Desktop/Android.
+
+
+### Reformulação dos painéis do robô
+
+Reestruturar os painéis de compras, Centro Comunitário, logística, presentes e equipamento. Validar pacotes e instalação isolada.
+
+
+Reformulação da interface 0.13.0: listas e grades com seleção direta implementadas. Builds Release, ZIPs validados e instalação Desktop no perfil Mods-Robotics-UI-Test concluídos. Validação visual e interação no jogo pendentes.
+
+### Planejamento de logística
+- [ ] Verificar destino vazio, seleção, revisão, estoque alterado e navegação por toque e controle.
+
+Logística de baús: interface concluída. Builds e regressões executados. Validação visual em jogo pendente.
+
+Presentes: corrigir apresentação da grade sem mudar a seleção.
+
+Grade de presentes implementada e compilada nas duas plataformas.
+
+- Reusar a grade nativa do painel e distinguir espera de falha na entrega.
+
+- [x] Alinhar a grade de presentes ao inventário normal e corrigir o destino de retorno para a Caverna da Caveira.

@@ -19,6 +19,8 @@ internal sealed partial class ModEntry : Mod
     private double animationTime;
     private bool dirty;
     private readonly MapArrival arrivals = new();
+    private readonly EventRecovery eventRecovery = new();
+    private bool NativeSceneActive => Game1.eventUp || Game1.currentLocation?.currentEvent is not null;
     private readonly List<FarmBot> localFleet = new();
     private GameLocation? activeMap;
     private string? activeId;
@@ -94,7 +96,7 @@ internal sealed partial class ModEntry : Mod
             if (e.IsLocalPlayer)
             {
                 CancelPending();
-                BeginMap(e.NewLocation);
+                if (!ObserveNativeScene() && !eventRecovery.Pending) BeginMap(e.NewLocation);
             }
         };
         helper.Events.GameLoop.ReturnedToTitle += (_, _) => Reset();
@@ -122,6 +124,7 @@ internal sealed partial class ModEntry : Mod
         CancelPending();
         followers.Clear();
         arrivals.Reset();
+        eventRecovery.Take();
         localFleet.Clear();
         activeMap = null;
         activeId = null;
@@ -284,15 +287,27 @@ internal sealed partial class ModEntry : Mod
         FinishSpawn(name, blocker);
     }
 
+    private bool ObserveNativeScene()
+    {
+        bool wasPending = eventRecovery.Pending;
+        bool active = eventRecovery.Observe(NativeSceneActive);
+        if (active && !wasPending && config.EnableDebugTools)
+            Monitor.Log($"Robot travel paused for native event at {activeId}.", LogLevel.Debug);
+        return active;
+    }
+
     private void FollowPlayer(object? sender, UpdateTickedEventArgs e)
     {
-        if (!Ready || Game1.currentLocation?.Map is null || !Context.IsPlayerFree || Game1.paused || Game1.eventUp || !Game1.game1.IsActive
+        if (!Ready || ObserveNativeScene() || Game1.currentLocation?.Map is null || !Context.IsPlayerFree || Game1.paused || !Game1.game1.IsActive
             || session!.Robots!.Count == 0) return;
         animationTime += Math.Clamp(Game1.currentGameTime.ElapsedGameTime.TotalSeconds, 0, .1);
         var map = Game1.currentLocation;
         var id = MapId(map);
-        if (!ReferenceEquals(map, activeMap) || activeId != id) BeginMap(map);
         if (string.IsNullOrWhiteSpace(id)) return;
+        bool recovering = eventRecovery.Take();
+        if (recovering || !ReferenceEquals(map, activeMap) || activeId != id) BeginMap(map);
+        if (recovering && config.EnableDebugTools)
+            Monitor.Log($"Robot travel resumed after native event at {id}. Followers pending: {arrivals.Pending}.", LogLevel.Debug);
         walkability.Clear();
         bool Walkable(Tile tile)
         {
@@ -422,7 +437,7 @@ internal sealed partial class ModEntry : Mod
 
     private void Draw(object? sender, RenderingStepEventArgs e)
     {
-        if (e.Step != RenderSteps.World_Sorted || !Ready || Game1.eventUp)
+        if (e.Step != RenderSteps.World_Sorted || !Ready || NativeSceneActive)
             return;
         foreach (var bot in session!.Robots!)
         {
@@ -481,7 +496,7 @@ internal sealed partial class ModEntry : Mod
 
     private bool BlocksPlayer(GameLocation map, Rectangle next)
     {
-        if (map != activeMap || !Ready || !Context.IsPlayerFree || Game1.eventUp) return false;
+        if (map != activeMap || !Ready || !Context.IsPlayerFree || NativeSceneActive) return false;
         var current = Game1.player.GetBoundingBox();
         bool blocked = false;
         foreach (var bot in localFleet)
@@ -532,7 +547,7 @@ internal sealed partial class ModEntry : Mod
 #if ROBOTICS_ANDROID
         pointer |= e.Button == SButton.MouseLeft;
 #endif
-        if (!Ready || !Context.IsPlayerFree || Game1.eventUp || !(pointer || e.Button.IsActionButton()))
+        if (!Ready || !Context.IsPlayerFree || NativeSceneActive || !(pointer || e.Button.IsActionButton()))
             return;
         var playerTile = Game1.player.TilePoint;
         var tile = pointer
@@ -554,7 +569,7 @@ internal sealed partial class ModEntry : Mod
         if (config.TraceMobileInput) TraceInput("robot intercept", e.Button);
 #endif
         Helper.Input.Suppress(e.Button);
-        Game1.activeClickableMenu = new RobotMenu(bot, RobotCargo.Open(bot), () =>
+        Game1.activeClickableMenu = new RobotMenu(bot, sprite, RobotCargo.Open(bot), () =>
         {
             var at = Position(bot);
             var visibleTile = new Tile((int)Math.Floor(at.X + .5), (int)Math.Floor(at.Y + .5));

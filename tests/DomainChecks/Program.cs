@@ -164,6 +164,13 @@ Check(!collisionReload.Single(bot => bot.Id == first.Id).PlayerCollision
     && collisionReload.Single(bot => bot.Id == second.Id).PlayerCollision, "player collision round trips independently per robot");
 first.PlayerCollision = true;
 Check(contact.Blocks(first, 602, 35) && contact.Blocks(first, 618, 36), "reenabling starts a fresh push");
+Check(PanelScroll.Clamp(8, 4, 6) == 0 && PanelScroll.Clamp(30, 11, 6) == 5,
+    "scroll clamps short lists and stops at the final row");
+Check(PanelScroll.Reveal(0, 6, 15, 6) == 1 && PanelScroll.Reveal(7, 2, 15, 6) == 2,
+    "focus reveals rows above and below the viewport");
+Check(PanelScroll.Reveal(4, 5, 15, 6) == 4 && PanelScroll.Reveal(4, 5, 5, 6) == 0,
+    "focus preserves visible rows and clamps when contents shrink");
+
 var settingsNav = new PanelNavigation(PanelTab.Settings, PanelDialog.None, 24, false);
 Check(settingsNav.Neighbor(PanelNavigation.TabStart + (int)PanelTab.Settings, 2) == PanelNavigation.Collision
     && settingsNav.Neighbor(PanelNavigation.Collision, 2) == PanelNavigation.Mode, "collision button is reachable from the settings tab");
@@ -203,6 +210,35 @@ var warp = new MapArrival();
 warp.Begin(team,_=>true);
 Check(!warp.Pending,"player warp never relocates an active mission");
 
+// Native events can start after a warp, finish on another map, or be skipped in place.
+foreach (var (eventMap, finalMap) in new[] { ("Town", "Town"), ("Farm", "Farm"), ("Town", "Beach") })
+{
+    var save = RobotSave.Empty();
+    var firstFollower = save.Spawn("First", 1, 1, 0, (_, _) => true)!;
+    var secondFollower = save.Spawn("Second", 3, 1, 0, (_, _) => true)!;
+    var worker = save.Spawn("Worker", 5, 1, 0, (_, _) => true)!;
+    worker.Mission = new SellInventoryMission { Robot = worker.Id };
+    firstFollower.PlayerCollision = false;
+    var missionState = JsonConvert.SerializeObject(worker);
+    var fleetBefore = save.Robots!.Select(b => b.Id).ToArray();
+    var pending = new MapArrival();
+    var scene = new EventRecovery();
+    if (eventMap != "Farm") pending.Begin(save.Robots!);
+    Check(scene.Observe(true) && scene.Observe(true) && firstFollower.Location == "Farm" && secondFollower.Location == "Farm",
+        "event pauses all followers before placement");
+    Check(!scene.Observe(false) && scene.Pending, "scene end or skip retains recovery through input locks");
+    if (scene.Take())
+    {
+        pending.Begin(save.Robots!);
+        pending.Place(save.Robots!, finalMap, new Tile(15, 15), _ => true, _ => false);
+    }
+    Check(!scene.Take() && !pending.Pending && firstFollower.Location == finalMap && secondFollower.Location == finalMap
+        && (firstFollower.X, firstFollower.Y) != (secondFollower.X, secondFollower.Y) && !firstFollower.PlayerCollision
+        && save.Robots!.Select(b => b.Id).SequenceEqual(fleetBefore)
+        && JsonConvert.SerializeObject(worker) == missionState,
+        "final-map recovery preserves fleet identity, settings, and exact mission state");
+}
+
 foreach (PanelTab tab in Enum.GetValues<PanelTab>())
 foreach (PanelDialog dialog in Enum.GetValues<PanelDialog>())
 {
@@ -216,12 +252,32 @@ foreach (PanelDialog dialog in Enum.GetValues<PanelDialog>())
             foreach (int d in Enumerable.Range(0,4)) visit.Enqueue(nav.Neighbor(id,d));
     Check(seen.SetEquals(componentIds), $"all focus components reachable within {tab}/{dialog}");
 }
+var activeMissionNav = new PanelNavigation(PanelTab.Missions,PanelDialog.None,24,true);
+Check(activeMissionNav.Rows.Last().Contains(PanelNavigation.RecallMission), "active mission exposes cancellation");
+foreach (var page in new[] { PanelTab.Deposit, PanelTab.Withdraw, PanelTab.Shopping, PanelTab.Community })
+{
+    var itemPreviewNav = new PanelNavigation(page,PanelDialog.None,24,false,3);
+    var previewRow = itemPreviewNav.Rows.Last();
+    Check(previewRow.Length == 3 &&
+        itemPreviewNav.Neighbor(previewRow[0],1) == previewRow[1] &&
+        itemPreviewNav.Neighbor(previewRow[0],0) != previewRow[0],
+        $"preview slots participate in controller focus for {page}");
+}
 var inventoryFocus = new PanelNavigation(PanelTab.Inventory,PanelDialog.None,12,false);
 Check(Enumerable.Range(24,12).All(id=>inventoryFocus.Neighbor(id,2)==id+12 && inventoryFocus.Neighbor(id+12,0)==id),
     "crossing robot/backpack preserves all twelve columns");
 
 // Interior navigation regression: native door access and alternate map routes.
 Check(TravelDoor.TryParse("LockedDoorWarp 3 8 HaleyHouse 900 2000 Haley 500",out var house), "parse native friendship door");
+Check(TravelDoor.TryParse("WarpCommunityCenter",out var communityDoor) && communityDoor.CommunityCenter &&
+    communityDoor.Map == "CommunityCenter" && communityDoor.Arrival == new Tile(32,23), "parse native Community Center transition");
+Check(!DoorAccess.CommunityCenterUnlocked(false,false) && DoorAccess.CommunityCenterUnlocked(true,false) &&
+    DoorAccess.CommunityCenterUnlocked(false,true), "Community Center door follows host progression");
+var farmTown = new Passage("Farm",new Tile(1,1),"Town",new Tile(2,2));
+var townCenter = new Passage("Town",new Tile(3,3),communityDoor.Map,communityDoor.Arrival);
+Check(MapRoute.First("Farm","CommunityCenter",new[] { farmTown,townCenter }) == farmTown &&
+    MapRoute.First("Town","CommunityCenter",new[] { farmTown,townCenter }) == townCenter &&
+    MapRoute.First("Farm","CommunityCenter",new[] { farmTown }) is null, "Farm routes through Town only when Center access is available");
 Check(!TravelDoor.TryParse("LockedDoorWarp x 8 House 900 2000",out _) && !TravelDoor.TryParse("MagicWarp 1 2 House",out _), "reject malformed and unknown doors");
 Check(DoorAccess.Blocked(house,859,500,false,false,false,false,false) == "doorWait", "wait before opening");
 Check(DoorAccess.Blocked(house,900,500,false,false,false,false,false) is null, "enter at opening with owner friendship");
@@ -290,4 +346,5 @@ foreach(int space in new[]{0,1}) {
 }
 
 Check(NavigationSurface.Allows(true,true,true) && !NavigationSurface.Allows(true,false,false) && !NavigationSurface.Allows(true,true,false),"bridge deck, open water and broken deck");
+Check(NavigationSurface.MineEntrance(120) == "Mine" && NavigationSurface.MineEntrance(121) == "SkullCave", "safe mine return entrances");
 Check(NavigationSurface.ElevatorServes(5,5) && !NavigationSurface.ElevatorServes(10,9) && !NavigationSurface.ElevatorServes(9,20) && !NavigationSurface.ElevatorServes(125,150),"mine elevator access");

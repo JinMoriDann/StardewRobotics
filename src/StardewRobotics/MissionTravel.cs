@@ -109,7 +109,7 @@ internal sealed class MissionTravel
                     !Maps.TryGetValue(data.Map,out var destination)) continue;
                 var passage = new Passage(map.NameOrUniqueName,new Tile(door.X,door.Y),destination.NameOrUniqueName,data.Arrival);
                 edges.Add(passage);
-                if (map.doesTileHaveProperty(door.X,door.Y,"Action","Buildings").StartsWith("LockedDoorWarp ",StringComparison.Ordinal)) doors[passage] = data;
+                if (data.Locked || data.CommunityCenter) doors[passage] = data;
 
             }
             foreach (var building in map.buildings)
@@ -133,6 +133,9 @@ internal sealed class MissionTravel
     {
         if (!Supported(Maps.GetValueOrDefault(edge.From)) || !Supported(Maps.GetValueOrDefault(edge.To))) return "mineWait";
         if (!doors.TryGetValue(edge,out var d)) return null;
+        if (d.CommunityCenter)
+            return DoorAccess.CommunityCenterUnlocked(Game1.MasterPlayer.mailReceived.Contains("ccDoorUnlock"),
+                Game1.MasterPlayer.mailReceived.Contains("JojaMember")) ? null : "doorWait";
         var map = Maps[edge.From];
         bool key = owner.HasTownKey && map.InValleyContext() && (map is not BeachNightMarket || d.Map == "FishShop");
         if (d.Map == "FishShop" && owner.mailReceived.Contains("willyHours")) d = d with { Open = 800 };

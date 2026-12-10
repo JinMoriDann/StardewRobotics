@@ -11,9 +11,10 @@ internal sealed class PanelNavigation
 {
     public const int TabStart = 100, All = 110, Clear = 111, Ship = 112, Rename = 120, Mode = 121, Dismantle = 122, HatSlot = 123, Collect = 124, Collision = 125,
         PreviousNpc = 140, NextNpc = 141, SendGift = 142, Field = 130, Accept = 131, Cancel = 132;
+    public const int RecallMission = 183, PreviewStart = 200, PreviewCount = 8;
     public List<int[]> Rows { get; } = new();
 
-    public PanelNavigation(PanelTab tab, PanelDialog dialog, int backpackSize, bool active)
+    public PanelNavigation(PanelTab tab, PanelDialog dialog, int backpackSize, bool active, int previews = 0)
     {
         if (dialog != PanelDialog.None)
         {
@@ -24,21 +25,29 @@ internal sealed class PanelNavigation
         Rows.Add(new[] {TabStart,TabStart+1,TabStart+2});
         if (tab == PanelTab.Missions)
         {
-            Rows.Add(new[]{150,151}); Rows.Add(new[]{152,153}); Rows.Add(new[]{166,175}); return;
+            Rows.Add(new[]{150,151}); Rows.Add(new[]{152,153}); Rows.Add(new[]{166,175});
+            if (active) Rows.Add(new[]{RecallMission});
+            return;
         }
         if (tab == PanelTab.Community)
         {
-            Rows.Add(new[]{176,177}); Rows.Add(new[]{178,179}); Rows.Add(new[]{180,181}); Rows.Add(new[]{182}); return;
+            Rows.Add(new[]{176,177}); Rows.Add(new[]{178,179}); Rows.Add(new[]{180,181}); Rows.Add(new[]{182});
+            AddPreviews();
+            return;
         }
         if (tab == PanelTab.Shopping)
         {
             for (int id=167; id<=173; id+=2) Rows.Add(new[]{id,id+1});
+
+            AddPreviews();
             return;
         }
         if (tab is PanelTab.Deposit or PanelTab.Withdraw)
         {
             Rows.Add(new[]{154,155}); Rows.Add(new[]{156,157,158}); Rows.Add(new[]{159,160});
-            Rows.Add(new[]{161,162,163}); Rows.Add(new[]{164,165}); return;
+            Rows.Add(new[]{161,162,163}); Rows.Add(new[]{164,165});
+            AddPreviews();
+            return;
         }
         if (tab == PanelTab.Settings)
         {
@@ -59,6 +68,11 @@ internal sealed class PanelNavigation
             Rows.Add(new[] {SendGift});
         }
         if (tab == PanelTab.Sale) Rows.Add(active ? new[] { Ship } : new[] { All,Clear,Ship });
+
+        void AddPreviews()
+        {
+            if (previews > 0) Rows.Add(Enumerable.Range(PreviewStart,Math.Min(PreviewCount,previews)).ToArray());
+        }
     }
 
     public int Neighbor(int id,int direction)

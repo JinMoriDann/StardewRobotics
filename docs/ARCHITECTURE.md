@@ -106,6 +106,8 @@ Inspeção do Stardew Valley 1.6.15: NPC.receiveGift aplica qualidade, aniversá
 
 ## Entrega 0.9.0
 
+A entrega mantém a reserva enquanto o destinatário ou sua porta estão temporariamente indisponíveis. A chegada reavalia a posição do NPC antes de qualquer transação.
+
 O campo opcional Gift no registro de missão identifica a entrega e conserva dono, aldeão, slot, contagem de verificações e recibo. Vendas antigas sem Gift mantêm a interpretação original. O robô protege a pilha por assinatura e token, entrega uma cópia de uma unidade com qualidade e consome uma da origem após confirmação nativa. Para presentes ordinários o recibo é o contador diário; para Stardrop Tea é o histórico daquele item para o destinatário. O chá utiliza a exceção nativa dos contadores. A chamada social e o consumo são síncronos na thread do jogo. Se código externo lançar exceção durante a chamada, a missão retém a unidade e impede uma segunda tentativa; alterações parciais de terceiros não são reversíveis pelo mod.
 
 A busca usa a localização atual do NPC a cada dez ticks de simulação, com revalidação do mapa e distância cardinal de um tile. A ida tem teto de 1080 consultas e o ciclo inteiro, 2160. Ao exceder o limite de ida o robô retorna; se o próprio retorno continuar impossível até o teto total, ele aguarda no último mapa seguro. Festivais/mapas temporários, minas e portas condicionais continuam sujeitos às limitações da malha de navegação. A lista usa aldeões já conhecidos, socializáveis e aptos a receber presentes. Convites, pedidos românticos, objetos de missão e situações que poderiam acionar ciúmes dependem da interação pessoal. Uma entrega nativa pode animar brevemente o proprietário. A prévia omite gostos.
@@ -179,3 +181,28 @@ FarmBot persiste a opção. RobotMenu usa o mesmo fluxo de ativação para mouse
 
 ## Doações do Centro Comunitário
 O plano persistido segue o pipeline de missões e a reserva de carga. A integração com os conjuntos e seus campos de rede fica no projeto do mod.
+
+## Interface da beta
+
+A apresentação usa Item.drawInMenu e layouts responsivos do painel existente. A mudança fica na camada de interface, com dados e transações das missões servindo como antes.
+
+
+### Post-event reconciliation
+
+A transient event latch survives map changes and input locks. After the event, reuse MapArrival and refresh mission planning against the final player location. Saved robot and mission state remain authoritative.
+
+
+### Quality update
+MissionTravel recognizes the native Community Center action and rechecks world unlock progression at traversal. The panel reuses its focus model and runtime textures.
+
+
+### Reformulação dos painéis do robô
+
+O painel virtualiza linhas inteiras dentro da área de conteúdo. IDs estáveis por linha separam o foco da posição visual e a renderização usa o SpriteBatch do jogo.
+
+### Planejamento de logística
+RobotMenu mantém destino, carga e revisão como etapas locais. ChestOrder e a execução da missão continuam responsáveis pelo deslocamento e pelas transferências físicas.
+
+O ajuste visual da grade de presentes fica em RobotMenu. A seleção continua usando o índice real do inventário.
+
+- Retorno de missão para andares da Caverna da Caveira usa o mapa da entrada como destino seguro. Esperas temporárias de presentes preservam a reserva e não consomem o limite de tentativas.
