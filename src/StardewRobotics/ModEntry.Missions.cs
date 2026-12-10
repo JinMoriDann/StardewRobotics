@@ -87,8 +87,9 @@ internal sealed partial class ModEntry
         goals.Remove(bot.Id);
         progress.Remove(bot.Id);
         var mission = bot.Mission!;
-        if (!blockedSince.TryGetValue(bot.Id,out int since) || mission.Failure == "doorWait" && reason != "doorWait") blockedSince[bot.Id] = Game1.ticks;
-        else if (mission.Phase != MissionPhase.Returning && reason != "doorWait" && unchecked(Game1.ticks - since) >= (mission.Gift is null ? 600 : 3600))
+        bool Waiting(string? failure) => failure == "doorWait" || mission.Gift is not null && GiftDeliveryMission.WaitingForAccess(failure);
+        if (!blockedSince.TryGetValue(bot.Id,out int since) || Waiting(mission.Failure) && !Waiting(reason)) blockedSince[bot.Id] = Game1.ticks;
+        else if (mission.Phase != MissionPhase.Returning && !Waiting(reason) && unchecked(Game1.ticks - since) >= (mission.Gift is null ? 600 : 3600))
         {
             RobotCargo.Release(mission,RobotCargo.Open(bot));
             mission.Return();
@@ -99,7 +100,7 @@ internal sealed partial class ModEntry
             return;
         }
         if (mission.Failure == reason) return;
-        Monitor.Log($"Mission navigation: robot={bot.Id}, map={bot.Location}, tile=({bot.X},{bot.Y}), water={network.Maps.GetValueOrDefault(bot.Location!)?.isWaterTile(bot.X,bot.Y)}, destination={mission.Destination}, phase={mission.Phase}, owner={Game1.player.UniqueMultiplayerID}, time={Game1.timeOfDay}, reason={reason}",LogLevel.Debug);
+        Monitor.Log($"Mission navigation: robot={bot.Id}, map={bot.Location}, tile=({bot.X},{bot.Y}), water={network.Maps.GetValueOrDefault(bot.Location!)?.isWaterTile(bot.X,bot.Y)}, destination={mission.Destination}, recipient={mission.Gift?.Recipient}, phase={mission.Phase}, owner={Game1.player.UniqueMultiplayerID}, time={Game1.timeOfDay}, reason={reason}",LogLevel.Debug);
         mission.Failure = reason;
         Notice(bot,reason);
         dirty = true;
@@ -203,11 +204,9 @@ internal sealed partial class ModEntry
         NPC? recipient = null;
         if (m.Gift is { } gift)
         {
-            dirty = true;
-            gift.Polls++;
             if (m.Phase != MissionPhase.Returning)
             {
-                if (gift.Attempted || gift.Polls >= 1080 || gift.Owner != Game1.player.UniqueMultiplayerID)
+                if (gift.Attempted || gift.Owner != Game1.player.UniqueMultiplayerID)
                 { RecallGift(bot); return; }
                 recipient = Game1.getCharacterFromName(gift.Recipient);
                 if (recipient is null || recipient.IsInvisible || recipient.isSleeping.Value ||
@@ -222,8 +221,8 @@ internal sealed partial class ModEntry
         if (m.Phase == MissionPhase.Returning && activeMap is StardewValley.Locations.MineShaft mine && from != to &&
             (!MissionTravel.Supported(mine) || network.Route(from,to,Game1.player,new HashSet<Passage>()) == null))
         {
-            if (from == "Mine") { Block(bot,"mineWait"); return; }
-            to = "Mine";
+            to = NavigationSurface.MineEntrance(mine.mineLevel);
+            if (from == to) { Block(bot,mine.mineLevel > 120 ? "skullWait" : "mineWait"); return; }
         }
         if (m.Destination != to)
         {
@@ -270,6 +269,13 @@ internal sealed partial class ModEntry
         else if (recipient is not null) target = new Tile(recipient.TilePoint.X,recipient.TilePoint.Y);
         else if (MissionTravel.Bin(map,here) is Tile bin) target = bin;
         else { Block(bot,"noBin"); return; }
+
+        if (recipient is not null && m.Gift is { } travellingGift)
+        {
+            if (travellingGift.Polls >= 1080) { RecallGift(bot); return; }
+            travellingGift.Polls++;
+            dirty = true;
+        }
 
         if (here.Distance(target) > 1 || walkers.Get(bot.Id)?.Next is not null)
         {
@@ -398,7 +404,8 @@ internal sealed partial class ModEntry
             var owner = Game1.player;
             var pack = RobotCargo.Open(bot);
             if (recipient.currentLocation != map || !GiftDeliveryMission.AtRecipient(from,here,MapId(recipient.currentLocation),
-                new Tile(recipient.TilePoint.X,recipient.TilePoint.Y)) || delivery.Slot >= pack.Count || pack[delivery.Slot] is not Item item ||
+                new Tile(recipient.TilePoint.X,recipient.TilePoint.Y))) { Block(bot,"giftWait"); return; }
+            if (delivery.Slot >= pack.Count || pack[delivery.Slot] is not Item item ||
                 !GiftService.Accepts(owner,recipient,item)) { RecallGift(bot); return; }
             var shownGift = item.getOne();
             bool tea = GiftService.IsTea(item);

@@ -15,6 +15,7 @@ namespace StardewRobotics;
 internal sealed partial class RobotMenu : IClickableMenu
 {
     private readonly FarmBot bot;
+    private readonly Texture2D robotSprite;
     private readonly IList<Item> cargo;
     private readonly Action toggle, renamed, dismantle, collect, toggleCollision;
     private readonly Action<IReadOnlyDictionary<int,string>> dispatch;
@@ -43,14 +44,16 @@ internal sealed partial class RobotMenu : IClickableMenu
     private bool showFocus;
     private int viewportW, viewportH;
     private int lastMoveTick = -1, lastDirection = -1;
+    private bool layoutMissionActive;
     private int FocusId => currentlySnappedComponent?.myID ?? -1;
     public Guid RobotId => bot.Id;
 
-    public RobotMenu(FarmBot bot,IList<Item> cargo,Action toggle,Action renamed,
+    public RobotMenu(FarmBot bot,Texture2D robotSprite,IList<Item> cargo,Action toggle,Action renamed,
         Action<IReadOnlyDictionary<int,string>> dispatch,Action<NPC,int,string> sendGift,Action dismantle,Action collect,Action toggleCollision,List<ChestDestination> chests,Action<ChestOrder> sendOrder,Action<ShoppingOrder> buy,Action<CommunityOrder,IReadOnlyDictionary<int,string>> donate,Func<string,string> text,Action<Exception> report)
     {
         this.buy = buy; this.donate = donate; this.chests = chests; this.sendOrder = sendOrder;
         this.bot = bot;
+        this.robotSprite = robotSprite;
         this.cargo = cargo;
         this.toggle = toggle;
         this.renamed = renamed;
@@ -71,6 +74,9 @@ internal sealed partial class RobotMenu : IClickableMenu
 
     private Rectangle Bounds(int id)
     {
+        if (id >= ScrollStart) return IsVisible(id) ? ScrollBounds(id) : Rectangle.Empty;
+        if (dialog == PanelDialog.None && HasScroll && id >= 140 && id <= 182 && ScrollControl(id) is { } control) return control;
+        if (id == RecallMission) return Box(32,494,768,56);
         if (id is 166 or 175) return Box(32+(id==175 ? 384 : 0),360,378,56);
         if (id >= 176 && id <= 182) return Box(32+(id-176)%2*384,270+(id-176)/2*70,378,52);
         if (id >= 167 && id <= 174) return Box(32+(id-167)%2*384,270+(id-167)/2*70,378,52);
@@ -82,8 +88,8 @@ internal sealed partial class RobotMenu : IClickableMenu
             All => Box(32,446,224,56), Clear => Box(268,446,225,56), Ship => Box(505,446,294,56),
             Collision => Box(32,142,768,44),
             Collect => Box(32,345,366,52),
-            Rename => Box(32,190,366,60), Mode => Box(420,190,380,60), Dismantle => Box(32,270,366,68), HatSlot => Box(420,270,380,68),
-            PreviousNpc => Box(32,397,62,62), NextNpc => Box(490,397,62,62), SendGift => Box(32,534,765,58),
+            Rename => Box(32,190,366,60), Mode => Box(420,190,380,60), Dismantle => Box(32,270,366,68), HatSlot => Box(420,270,380,68), RemoveHat => Box(420,399,380,24),
+            PreviousNpc => Box(32,397,62,62), NextNpc => Box(490,397,62,62), SendGift => Box(32,570,516,48),
             Field => Box(158,295,516,58), Accept => Box(158,372,246,60), _ => Box(428,372,246,60)
         };
     }
@@ -97,7 +103,10 @@ internal sealed partial class RobotMenu : IClickableMenu
         height = (int)(674*scale);
         xPositionOnScreen = (viewportW-width)/2;
         yPositionOnScreen = (viewportH-height)/2;
-        nav = new PanelNavigation(tab,dialog,Game1.player.MaxItems,bot.Mission is not null);
+        layoutMissionActive = bot.Mission is not null;
+        nav = new PanelNavigation(tab,dialog,Game1.player.MaxItems,layoutMissionActive);
+        ConfigureRows();
+        firstRow=HasScroll ? PanelScroll.Clamp(firstRow,ScrollCount,VisibleRows) : 0;
         Slots.Clear();
         foreach (int id in nav.Rows.SelectMany(row => row))
             Slots.Add(new ClickableComponent(Bounds(id),id.ToString()) { myID = id,
@@ -110,6 +119,11 @@ internal sealed partial class RobotMenu : IClickableMenu
     private void Focus(int id)
     {
         currentlySnappedComponent = Slots.Find(c => c.myID == id) ?? Slots[0];
+        if (showFocus && HasScroll && currentlySnappedComponent.myID >= ScrollStart)
+        {
+            firstRow=PanelScroll.Reveal(firstRow,ScrollRow(currentlySnappedComponent.myID),ScrollCount,VisibleRows);
+            PositionSlots();
+        }
         if (showFocus) snapCursorToCurrentSnappedComponent();
     }
 
@@ -129,6 +143,8 @@ internal sealed partial class RobotMenu : IClickableMenu
         if (dialog != PanelDialog.None) return;
         remembered[(int)tab] = FocusId;
         tab = next;
+        firstRow=0;
+        choosingHat=false;
         if (tab == PanelTab.Gifts)
         {
             string? previous = Villager?.Name;
@@ -176,6 +192,7 @@ internal sealed partial class RobotMenu : IClickableMenu
 
     private void Back()
     {
+        if (dialog == PanelDialog.None && ChestPanel) { BackChestStage(); return; }
         if (dialog == PanelDialog.None && tab > PanelTab.Settings) { Switch(PanelTab.Missions); return; }
         if (dialog == PanelDialog.None) { exitThisMenu(); return; }
         ReleaseDraft();
@@ -286,6 +303,8 @@ internal sealed partial class RobotMenu : IClickableMenu
             Back();
             return;
         }
+        if (id == RecallMission) { Open(PanelDialog.Recall,id); return; }
+        if (id >= ScrollStart) { ActivateScroll(id); return; }
         if (id >= 175 && id <= 182) { CommunityAction(id); return; }
         if (id >= 166 && id <= 174) { ShoppingAction(id); return; }
         if (id >= 150 && id <= 165) { LogisticsAction(id); return; }
@@ -327,7 +346,11 @@ internal sealed partial class RobotMenu : IClickableMenu
                 break;
             case Collect: collect(); break;
             case Collision: toggleCollision(); break;
-            case HatSlot: ChangeHat(-1); break;
+            case RemoveHat: ChangeHat(-1); break;
+            case HatSlot:
+                choosingHat=!choosingHat;
+                Layout(HatSlot);
+                break;
             case Rename: Open(PanelDialog.Rename,id); break;
             case Mode: if (bot.Mission is null) toggle(); else Game1.showRedMessage(text("mission.active")); break;
             case Dismantle: if (MayDismantle()) Open(PanelDialog.Dismantle,id); break;
@@ -364,6 +387,11 @@ internal sealed partial class RobotMenu : IClickableMenu
 #endif
         if (Box(766,12,40,44).Contains(x,y)) { Back(); return; }
         var hit = Slots.Find(c => c.bounds.Contains(x,y));
+        if (HasScroll && ScrollArea.Contains(x,y))
+        {
+            dragging=true; moved=false; dragY=y; dragRemainder=0; pending=hit?.myID ?? -1;
+            return;
+        }
         if (hit is null) return;
         if (hit.myID < TabStart || hit.myID > TabStart+3) Focus(hit.myID);
 #if ROBOTICS_ANDROID
@@ -375,6 +403,9 @@ internal sealed partial class RobotMenu : IClickableMenu
     public override void receiveRightClick(int x,int y,bool playSound = true)
     {
         pad = showFocus = false;
+        var target=Slots.Find(c=>c.bounds.Contains(x,y));
+        if (dialog == PanelDialog.None && tab is PanelTab.Deposit or PanelTab.Withdraw && target?.myID >= ScrollStart)
+            ChangeChestAmount(ScrollRow(target.myID),-1);
         if (tab == PanelTab.Inventory && dialog == PanelDialog.None) Transfer(Slots.Find(c => c.bounds.Contains(x,y))?.myID ?? -1,1);
     }
 
@@ -399,6 +430,37 @@ internal sealed partial class RobotMenu : IClickableMenu
         Label(b,label,r,true);
     }
 
+    private void IconButton(SpriteBatch b, Rectangle bounds, string label, string icon, bool active = false)
+    {
+        drawTextureBox(b,bounds.X,bounds.Y,bounds.Width,bounds.Height,active ? Color.Wheat : Color.White);
+        int inset = (int)(64*scale);
+        ItemIcon(b,PreviewIcon(icon),new Rectangle(bounds.X+(int)(12*scale),bounds.Y,inset-(int)(20*scale),bounds.Height));
+        Label(b,label,new Rectangle(bounds.X+inset,bounds.Y,bounds.Width-inset-(int)(12*scale),bounds.Height));
+    }
+
+    private void Surface(SpriteBatch b, Rectangle area, bool emphasized = false)
+    {
+        b.Draw(Game1.staminaRect, area, emphasized ? new Color(249,220,159) : new Color(255,236,193));
+        Outline(b, area, new Color(183,130,78), Math.Max(1,(int)(2*scale)));
+    }
+
+    private readonly Dictionary<string,Item> previewIcons = new();
+
+    private Item PreviewIcon(string id)
+    {
+        if (!previewIcons.TryGetValue(id,out var item))
+            previewIcons[id] = item = ItemRegistry.Create(id);
+        return item;
+    }
+
+    private void ItemIcon(SpriteBatch b, Item? item, Rectangle area)
+    {
+        if (item is null) return;
+        int side = Math.Min(area.Width,area.Height);
+        item.drawInMenu(b,area.Center.ToVector2()-new Vector2(side/2f),side/64f,1f,0.9f,
+            StackDrawType.Hide,Color.White,true);
+    }
+
     private void Outline(SpriteBatch b,Rectangle r,Color color,int thick)
     {
         b.Draw(Game1.staminaRect,new Rectangle(r.X,r.Y,r.Width,thick),color);
@@ -416,7 +478,7 @@ internal sealed partial class RobotMenu : IClickableMenu
             var item = At(id);
             b.Draw(Game1.menuTexture,r,source,Color.White);
             if (item is not null)
-                item.drawInMenu(b,r.Center.ToVector2()-new Vector2(32),scale,1,1,StackDrawType.Hide,Color.White,true);
+                ItemIcon(b,item,r);
             if (item is StardewValley.Object obj && obj.Quality > 0)
             {
                 var star = obj.Quality >= 4 ? new Rectangle(346,392,8,8) :
@@ -425,13 +487,16 @@ internal sealed partial class RobotMenu : IClickableMenu
                 b.Draw(Game1.mouseCursors,new Rectangle(r.X+2,r.Bottom-side-2,side,side),star,Color.White);
             }
             if (item?.Stack > 1)
-                Label(b,item.Stack.ToString(),new Rectangle(r.Center.X-2,r.Center.Y,r.Width/2,r.Height/2),true,Color.Maroon);
+            {
+                Rectangle amount = new Rectangle(r.Center.X-2,r.Center.Y,r.Width/2,r.Height/2);
+                Label(b,item.Stack.ToString(),amount,true,Color.Maroon);
+            }
             bool sale = tab == PanelTab.Sale;
             if ((tab == PanelTab.Settings && item is not StardewValley.Objects.Hat) || (id >= 36 && id-36 >= Game1.player.MaxItems) || (sale && !RobotCargo.Eligible(item)))
                 b.Draw(Game1.staminaRect,r,Color.Black*.4f);
             if (tab == PanelTab.Gifts)
             {
-                if (!GiftService.ItemAllowed(item)) b.Draw(Game1.staminaRect,r,Color.Black*.4f);
+                if (item is not null && !GiftService.ItemAllowed(item)) b.Draw(Game1.staminaRect,r,Color.Black*.4f);
                 else if (bot.Mission?.Gift?.Slot == id || (bot.Mission is null && id==giftSlot && ReferenceEquals(item,giftItem)))
                 { r.Inflate(-3,-3); Outline(b,r,Color.ForestGreen,3); }
             }
@@ -481,22 +546,34 @@ internal sealed partial class RobotMenu : IClickableMenu
 
     public override void draw(SpriteBatch b)
     {
-        if (viewportW != Game1.uiViewport.Width || viewportH != Game1.uiViewport.Height) Layout(FocusId);
+        if (viewportW != Game1.uiViewport.Width || viewportH != Game1.uiViewport.Height ||
+            layoutMissionActive != (bot.Mission is not null)) Layout(FocusId);
         b.Draw(Game1.fadeToBlackRect,Game1.graphics.GraphicsDevice.Viewport.Bounds,Color.Black*.45f);
         drawTextureBox(b,xPositionOnScreen,yPositionOnScreen,width,height,Color.White);
-        int titleWidth = 375;
+        Surface(b,Box(25,10,734,65));
+        b.Draw(robotSprite,Box(39,17,32,48),new Rectangle(0,48,16,24),Color.White);
+        ItemIcon(b,At(HatSlot),Box(36,8,38,35));
+        int titleWidth = 315;
 #if ROBOTICS_ANDROID
         if (ShowTransferMode)
         {
-            titleWidth = 220;
+            titleWidth = 180;
             Button(b, TransferModeBounds, text(singleItem ? "mobile.single" : "mobile.stack"));
         }
 #endif
-        Label(b,bot.Name,Box(32,12,titleWidth,32));
-        Label(b,bot.Model,Box(32,45,titleWidth,28));
-        Label(b,$"{text("ui.battery")} {bot.Battery}%   ·   {State}",Box(426,18,327,46));
+        Label(b,bot.Name,Box(86,12,titleWidth,32));
+        Label(b,bot.Model,Box(86,45,titleWidth,28));
+        Label(b,State,Box(426,13,231,33));
+        Label(b,$"{bot.Battery}%",Box(664,13,81,33),true);
+        var battery = Box(426,53,318,8);
+        b.Draw(Game1.staminaRect,battery,new Color(124,89,57));
+        battery.Width = (int)(battery.Width*Math.Clamp(bot.Battery/100f,0f,1f));
+        if (battery.Width > 0) b.Draw(Game1.staminaRect,battery,new Color(78,135,68));
         Button(b,Box(766,12,40,44),"×");
-        for (int i=0;i<3;i++) Button(b,Bounds(TabStart+i),Caption(TabStart+i),i==(tab > PanelTab.Settings ? 1 : (int)tab));
+        for (int i=0;i<3;i++)
+            IconButton(b,Bounds(TabStart+i),Caption(TabStart+i),
+                i == 0 ? "(BC)130" : i == 1 ? "(O)93" : "(O)335",
+                i==(tab > PanelTab.Settings ? 1 : (int)tab));
         if (dialog != PanelDialog.None)
         {
             string question = dialog switch
@@ -516,19 +593,27 @@ internal sealed partial class RobotMenu : IClickableMenu
         else if (tab is PanelTab.Missions or PanelTab.Deposit or PanelTab.Withdraw) DrawLogistics(b);
         else if (tab == PanelTab.Settings)
         {
-            foreach (int id in new[] {Collision,Rename,Mode,Dismantle,Collect}) Button(b,Bounds(id),id == Rename ? text("panel.name") : Caption(id));
+            foreach (int id in new[] {Rename,Mode,Dismantle}) Button(b,Bounds(id),id == Rename ? text("panel.name") : Caption(id));
+            DrawCheckbox(b,Collision,bot.PlayerCollision);
+            DrawCheckbox(b,Collect,bot.AutoCollect);
             var slot = Bounds(HatSlot);
             var hat = At(HatSlot);
             drawTextureBox(b,slot.X,slot.Y,slot.Width,slot.Height,Color.White);
-            hat?.drawInMenu(b,Box(430,272,64,64).Center.ToVector2()-new Vector2(32),scale);
+            ItemIcon(b,hat,Box(432,277,60,54));
             Label(b,hat?.DisplayName ?? text("hat.empty"),Box(500,278,283,50));
             int coal = CollectionService.Coal(cargo);
             bool paid = bot.CollectionPaidDay == Game1.Date.TotalDays;
-            Label(b,$"{text("collect.coal")}: {coal} | {text("collect.cost")}",Box(420,342,380,26));
-            Label(b,$"{text("collect.autonomy")}: {coal / CollectionFuel.DailyCost + (paid ? 1 : 0)} {text("collect.days")}",Box(420,371,380,26));
+            Surface(b,Box(420,339,380,59));
+            ItemIcon(b,PreviewIcon("(O)382"),Box(427,343,44,50));
+            Label(b,$"{text("collect.coal")}: {coal} | {text("collect.cost")}",Box(478,342,312,26));
+            Label(b,$"{text("collect.autonomy")}: {coal / CollectionFuel.DailyCost + (paid ? 1 : 0)} {text("collect.days")}",Box(478,371,312,26));
             string status = !bot.AutoCollect ? "off" : bot.Mission is not null || bot.Waiting ? "paused" : !paid ? "fuel" : "ready";
             Label(b,text("collect.status."+status),Box(32,399,768,24));
-            Grid(b,36,36);
+            if (choosingHat)
+            {
+                Button(b,Bounds(RemoveHat),text("hat.remove"));
+                Grid(b,36,36);
+            }
         }
         else
         {
@@ -544,20 +629,9 @@ internal sealed partial class RobotMenu : IClickableMenu
             else if (tab == PanelTab.Gifts)
             {
                 NPC? npc = bot.Mission?.Gift is { } g ? Game1.getCharacterFromName(g.Recipient) : Villager;
-                if (bot.Mission is null)
-                {
-                    Button(b,Bounds(PreviousNpc),"<");
-                    Button(b,Bounds(NextNpc),">");
-                }
-                if (npc is not null)
-                {
-                    if (npc.Portrait is { } portrait) b.Draw(portrait,Box(108,389,80,80),new Rectangle(0,0,64,64),Color.White);
-                    Label(b,npc.displayName,Box(202,398,276,56));
-                }
+                DrawVillagers(b);
                 string info = npc is null ? text("gift.none") : GiftService.Available(Game1.player,npc,giftItem) ? text("gift.available") : text("mission.giftDenied");
-                Label(b,bot.Mission is null ? info : State,Box(32,465,760,33));
-                if (bot.Mission is null && giftItem is not null && ReferenceEquals(giftItem,At(giftSlot)))
-                    Label(b,$"{giftItem.DisplayName} × {giftItem.Stack}",Box(32,499,765,32));
+                Label(b,bot.Mission is null ? info : State,Box(32,532,516,30));
                 Button(b,Bounds(SendGift),Caption(SendGift));
             }
             else
@@ -572,8 +646,9 @@ internal sealed partial class RobotMenu : IClickableMenu
                 Button(b,Bounds(Ship),Caption(Ship));
             }
         }
+        if (HasScroll) DrawScrollBar(b);
         Label(b,text(pad ? tab == PanelTab.Inventory && dialog == PanelDialog.None ? "panel.padInventory" : "panel.pad" : "panel.keys"),Box(32,628,768,28),true);
-        if (showFocus && currentlySnappedComponent is { } focus) Outline(b,focus.bounds,Color.DarkOrange,Math.Max(2,(int)(4*scale)));
+        if (showFocus && currentlySnappedComponent is { } focus && IsVisible(focus.myID)) Outline(b,focus.bounds,Color.DarkOrange,Math.Max(2,(int)(4*scale)));
         var hover = showFocus ? currentlySnappedComponent : Slots.Find(c=>c.bounds.Contains(Game1.getMouseX(),Game1.getMouseY()));
         if (!showFocus && hover is not null && At(hover.myID) is Item item) drawToolTip(b,item.getDescription(),item.DisplayName,item);
 

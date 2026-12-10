@@ -392,3 +392,46 @@ Observado: 299 verificações automatizadas aprovadas. Desktop Release sem erros
 Validar quantidades e qualidade, reservas concorrentes, recarga, recompensa manual, acesso físico e progressão nativa em Desktop e Android.
 
 Automatizado: quantidade integral, limite de alternativas, última contribuição manual e recarga de linha processada. Desktop Release e Android Release compilados; Android apresentou 289 avisos CA1416. ZIPs e perfil isolado conferidos byte a byte. Pendente em jogo: qualidade, conjuntos remisturados, concorrência com o jogador e outros robôs, acesso, recarga, recompensas, abertura de salas, eventos e métodos de entrada nos dois sistemas.
+
+## Interface da beta
+
+Pendente em jogo: conferir sprites, qualidade, seleção, painel em tela estreita e foco por mouse, teclado, controle e toque.
+
+Verificado: suites DomainChecks e PortableChecks, builds Release e integridade dos dois ZIPs. Android com avisos CA1416. Validacao visual em jogo pendente em ambas as plataformas.
+
+
+### Native-event recovery
+
+Regression cases: immediate post-warp event, same-map event, skip, final map changed, fleet placement, mission exclusion and state preservation.
+
+
+- Observed: DomainChecks 319 passes and PortableChecks 210 passes. Both Release packages built and passed ZIP integrity and manifest checks. Desktop isolated installation matches the validated build and retained its config.
+- Pending in-game on Desktop and Android: start an automatic event immediately after a warp, then repeat with same-map start, skip, and different end map. Include multiple followers with cargo, equipped hats and custom settings, and a mission in progress. Verify resumed travel, retained state and no repeated transaction. Use EnableDebugTools for event pause/resume logs.
+
+
+### Quality update
+- Compare routing through Farm, Town and the Community Center before and after the native door unlock. Verify in game across the unlock cutscene.
+- Verify mission cards, recall, item preview, input and layout on Desktop and Android.
+
+- Observado: 327 verificações DomainChecks e 218 PortableChecks passaram, incluindo rota Farm → Town → CommunityCenter, regra de acesso, controle nas seleções visuais e acesso ao cancelamento. Builds Release Desktop e Android sem erros. ZIPs verificados e perfil Desktop isolado atualizado com backup e configuração preservada. Pendente: doação e retorno em jogo, cutscenes e foco/layout em resoluções reais, incluindo toque no Android.
+
+
+### Reformulação dos painéis do robô
+
+Cobrir limites, visibilidade e foco da janela de rolagem. Validar no jogo controles, toque, resoluções e ausência de mutação durante seleção.
+
+
+Reformulação da interface 0.13.0: 330 verificações DomainChecks e 221 PortableChecks passaram, incluindo limites da rolagem e revelação do foco. Builds Release Desktop e Android aprovados. ZIPs extraídos e validados por manifesto e hash. DLL Desktop instalada no perfil isolado e verificada por hash. Pendentes: resolução e navegação dos painéis no jogo com mouse, teclado, controle e touchscreen Android, incluindo seleção, rolagem, cancelamento e confirmação com missões reais.
+
+### Planejamento de logística
+Verificar ausência de baús, cadastro e remoção, retirada e depósito, voltar da revisão e mudança de estoque antes de confirmar. Validar toque e controle no jogo.
+
+Redesenho de baús: DomainChecks e PortableChecks aprovados, Release Desktop e Android compilados e estrutura dos ZIPs verificada. Android compilou com avisos de referências/plataforma. Testes em jogo pendentes para foco, toque, layout e execução de depósito e retirada.
+
+Presentes (manual): conferir ícones, pilhas, qualidade, espaços vazios e seleção em resoluções Desktop e Android.
+
+Grade de presentes: Release Desktop e Android compilados, com avisos de referência/plataforma no Android. Conferência visual em jogo pendente.
+
+- Pendente manual: comparar as duas grades e enviar presente ao Elliott enquanto o jogador desce às minas, incluindo espera na porta e mudança de mapa do NPC.
+
+- Observado: DomainChecks e builds Release Desktop e Android concluídos. Pendente em jogo: enviar o robô ao Elliott, entrar na Caverna da Caveira e observar entrega e retorno à entrada quando o andar for inacessível. Repetir com a porta do destinatário temporariamente fechada.

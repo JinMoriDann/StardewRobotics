@@ -120,3 +120,25 @@ Missões e retorno adaptam a velocidade à câmera e reaproveitam passagens vál
 
 - Missão de doações sem custo para o anfitrião. Seleção, reservas, navegação física e recibo.
 - Doações usam conjuntos do save. Última contribuição de cada sala e retirada das recompensas continuam manuais.
+
+### Interface da beta
+
+Centro Comunitario com barra de progresso. Central de Missoes, compras, presentes, logistica, inventario e configuracoes com exibicao de sprites nativos.
+
+
+### 0.13.0 local fix
+
+- Reconcile follower placement against the final player map after native events and skipped cutscenes. Pause autonomous travel and transaction execution during events and resume mission planning without resetting saved mission state.
+
+- 0.13.0 local: acesso autônomo ao Centro Comunitário pela passagem nativa, cabeçalho com robô equipado e bateria, abas com ícones, missão ativa com cancelamento e seleções visuais de compras, baús e conjuntos.
+
+
+### 0.13.0 — Reformulação dos painéis do robô
+Listas e grades com rolagem e seleção direta para presentes, lojas, baús e Centro Comunitário. As telas usam ícones dos itens e retratos nativos. O seletor de chapéu exibe a mochila quando aberto.
+
+### 0.13.0 — Interface de logística
+- Envio e busca em três etapas, com sprites nativos, ajuste de quantidades e revalidação do inventário antes de iniciar.
+
+- Presentes: ícones centralizados, quantidade destacada e espaços vazios sem escurecimento.
+
+- 0.13.0: a tela de presentes usa a grade normal de 12 × 3. Entregas aguardam acesso temporário e o retorno considera a entrada da Caverna da Caveira.

@@ -177,3 +177,28 @@ Nas configurações individuais, Colisão com o jogador vem ativada em robôs no
 
 ## Beta do Centro Comunitário
 Doações de itens por missão física, com reserva, critérios nativos de ingredientes e retorno. O jogador retira recompensas e conclui a última entrega de cada sala para disparar a sequência nativa.
+
+## Interface da beta
+
+O painel destaca itens com sprites nativos em compras, logística e doações. Centro Comunitário mostra sala, progresso do conjunto, qualidade e estado da seleção; os comandos e reservas existentes continuam disponíveis.
+
+
+### Native events and robot travel
+
+Pause robot movement, collection and mission execution during native events. On the first playable tick, reconcile followers against the final player map, whether the event ended normally or was skipped. Preserve robot identity, cargo and saved mission phase.
+
+
+### Quality update
+Autonomous donations must route through the native Town door after its unlock, including trips originating on the Farm. The robot panel should expose mission status and visually distinguish commands using native graphics.
+
+
+### Reformulação dos painéis do robô
+
+Listas e grades com seleção direta, ações fixas, rolagem por roda, arraste e foco. Configurar uma missão continua sem transferir recursos.
+
+### Planejamento de logística
+Escolher um baú, montar a carga com quantidades por item e revisar antes do envio. Voltar preserva a carga até trocar o destino. Baús inválidos e quantidades indisponíveis impedem a confirmação.
+
+Presentes: mesma grade de 12 × 3 e mesma renderização do inventário normal. A lista de destinatários fica abaixo. Um destinatário temporariamente indisponível não cancela a entrega nem consome o presente.
+
+- Presentes usam a grade padrão do inventário. A ida ao destinatário é independente da localização do dono. Na Caverna da Caveira, o robô aguarda na entrada ao retornar, sem gerar andares.

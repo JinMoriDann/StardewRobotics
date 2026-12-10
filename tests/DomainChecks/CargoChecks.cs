@@ -293,6 +293,8 @@ internal static class CargoChecks
         check(giftPack[0].Stack==5 && !uncertain.Gift!.Delivered && uncertain.Gift.Attempted &&
             !RobotCargo.GiveOne(uncertain,giftPack,AcceptGift,()=>0),"failed external callback preserves the item and cannot be replayed");
         var here = new Tile(2,2);
+        check(GiftDeliveryMission.WaitingForAccess("doorWait") && GiftDeliveryMission.WaitingForAccess("giftWait") &&
+            !GiftDeliveryMission.WaitingForAccess("noRoute"), "gift access waits preserve reservation");
         check(!GiftDeliveryMission.AtRecipient("Town",here,"Forest",new Tile(3,2)) &&
             !GiftDeliveryMission.AtRecipient("Town",here,"Town",new Tile(4,2)) &&
             GiftDeliveryMission.AtRecipient("Town",here,"Town",new Tile(3,2)),
